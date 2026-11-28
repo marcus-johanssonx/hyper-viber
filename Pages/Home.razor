@@ -1,0 +1,13 @@
+﻿@page "/"
+@inject IJSRuntime JS
+
+<PageTitle>Hyper-Viber</PageTitle>
+
+<canvas id="game" tabindex="0" aria-label="Hyper-Viber: tryck eller använd piltangenterna och mellanslag"></canvas>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("startGame");
+    }
+}

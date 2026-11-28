@@ -1,0 +1,590 @@
+// C64-inspirerat rymdspel: väj för asteroider, planeter och satelliter.
+const W = 160, H = 200;
+const C = { black: '#000000', white: '#ffffff', red: '#883932', cyan: '#67b6bd', purple: '#8b3f96',
+    green: '#55a049', blue: '#352879', yellow: '#bfce72', orange: '#8b5429', brown: '#574200', lred: '#b86962',
+    dgrey: '#505050', grey: '#787878', lgreen: '#94e089', lblue: '#7869c4', lgrey: '#9f9f9f' };
+
+// --- Grafikhjälp: ordnad dithering och sprites som ritas en gång ---
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
+const dith = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+function ramp(colors, t, x, y) { // färg ur en mörk→ljus-ramp, ditherad mellan stegen (C64-skuggning)
+    const i = Math.floor(t * colors.length + dith(x, y));
+    return colors[Math.max(0, Math.min(colors.length - 1, i))];
+}
+function light(nx, ny) { // ljus från övre vänster på en sfär, 0..1
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    return Math.max(0, Math.min(1, 0.15 + 0.85 * (-0.55 * nx - 0.55 * ny + 0.63 * nz)));
+}
+const RGB = {};
+const rgb = hex => RGB[hex] ??= [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+function sprite(w, h, fn) { // fn(x, y) ger färg eller null (genomskinlig)
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d'), img = cx.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const col = fn(x, y); if (!col) continue;
+        const [r, g, b] = rgb(col), i = (y * w + x) * 4;
+        img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0);
+    return c;
+}
+function disc(g, cx, cy, r, color) { // pixel-cirkel utan kantutjämning
+    g.fillStyle = color;
+    for (let y = -r; y <= r; y++) {
+        const w = Math.floor(Math.sqrt(r * r - y * y));
+        g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1);
+    }
+}
+
+// --- Pixeltypsnitt 3x5 i C64-anda (ersätter suddig systemfont) ---
+const FONT = {
+    '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001011001111', '4': '101101111001001',
+    '5': '111100111001111', '6': '111100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001111',
+    A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',
+    F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101',
+    L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100',
+    R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010',
+    W: '101101111111101', X: '101101010101101', Y: '101101010010010', '!': '010010010000010', ':': '000010000010000',
+    '-': '000000111000000',
+};
+function text(g, str, x, y, color, { scale = 1, align = 'left', shadow = null } = {}) {
+    const w = str.length * 4 * scale - scale;
+    if (align === 'center') x -= Math.floor(w / 2); else if (align === 'right') x -= w;
+    const pass = (ox, col) => {
+        for (let i = 0; i < str.length; i++) {
+            const gl = FONT[str[i]]; if (!gl) continue;
+            for (let r = 0; r < 5; r++) {
+                g.fillStyle = typeof col === 'function' ? col(r) : col; // funktion = färg per rad (rasterfärger)
+                for (let c = 0; c < 3; c++) if (gl[r * 3 + c] === '1') g.fillRect(x + ox + (i * 4 + c) * scale, y + ox + r * scale, scale, scale);
+            }
+        }
+    };
+    if (shadow) pass(1, shadow);
+    pass(0, color);
+}
+
+// --- Ljud i SID-stil: fyrkant/sågtand/brus med snabb attack och avklingning ---
+let ac = null;
+function audio() { // AudioContext får bara startas efter användarens första tryck
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+}
+function tone(type, f0, f1, dur, vol = 0.15, delay = 0) {
+    if (!ac) return;
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+function noise(dur, vol = 0.3) {
+    if (!ac) return;
+    const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0, v = 0; i < len; i++) { if (i % 24 === 0) v = Math.random() * 2 - 1; d[i] = v; } // hackigt brus som SID
+    const src = ac.createBufferSource(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000, ac.currentTime); lp.frequency.exponentialRampToValueAtTime(100, ac.currentTime + dur);
+    g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    src.buffer = buf; src.connect(lp).connect(g).connect(ac.destination); src.start();
+}
+const sfx = {
+    start: () => [262, 330, 392, 523].forEach((f, i) => tone('square', f, f, 0.08, 0.12, i * 0.08)),
+    crash: () => { noise(1.2); tone('sawtooth', 220, 30, 0.8, 0.2); },
+    milestone: () => { tone('square', 880, 880, 0.06, 0.1); tone('square', 1320, 1320, 0.08, 0.1, 0.07); },
+    whoosh: () => tone('triangle', 600, 150, 0.25, 0.08),
+    shoot: () => { tone('square', 1600, 400, 0.1, 0.12); tone('triangle', 2400, 800, 0.06, 0.06); }, // ljust "pew"
+    bigShoot: () => { // starkare skott: dovt sågtandsdån + brusknall + djup bas
+        tone('sawtooth', 500, 60, 0.3, 0.16); tone('square', 120, 40, 0.25, 0.14); noise(0.18, 0.22);
+    },
+    powerup: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone('square', f, f, 0.06, 0.1, i * 0.05)),
+    ufo: () => { for (let i = 0; i < 8; i++) tone('square', i % 2 ? 700 : 500, i % 2 ? 500 : 700, 0.12, 0.06, i * 0.12); }, // varnande tjut
+    ufoDown: () => { noise(0.8, 0.3); [1047, 784, 1047, 1319, 1568].forEach((f, i) => tone('sawtooth', f, f, 0.08, 0.1, 0.1 + i * 0.07)); },
+    redPowerup: () => [0, 1, 2].forEach(i => { // tre sågtandssvep som "sprids" uppåt i tonhöjd
+        tone('sawtooth', 220 * (i + 1), 880 * (i + 1), 0.15, 0.08, i * 0.1);
+        tone('square', 330 * (i + 1), 330 * (i + 1), 0.05, 0.06, i * 0.1 + 0.12);
+    }),
+    laser: () => { tone('sawtooth', 3000, 200, 0.2, 0.12); tone('square', 1500, 100, 0.18, 0.08); noise(0.1, 0.12); },
+    laserPowerup: () => { tone('square', 200, 2000, 0.4, 0.1); [1568, 2093, 2637].forEach((f, i) => tone('triangle', f, f, 0.08, 0.1, 0.4 + i * 0.06)); },
+    breakup: () => { noise(0.4, 0.25); tone('square', 900, 120, 0.3, 0.1); },
+};
+
+const SPARKS = [[C.yellow, 1, 1], [C.yellow, 1, 1], [C.white, 1, 1], [C.white, 1, 1], [C.orange, 1, 1], [C.yellow, 1, 1]];
+const SATELLITE_PARTS = [[C.lblue, 5, 3], [C.lblue, 5, 3], [C.lgrey, 3, 2], [C.lgrey, 2, 3], [C.yellow, 2, 2], [C.red, 1, 2], ...SPARKS];
+const UFO_PARTS = [[C.lgrey, 5, 2], [C.lgrey, 4, 2], [C.grey, 4, 2], [C.cyan, 3, 2], [C.cyan, 2, 2], [C.lgreen, 1, 1], [C.red, 1, 1], ...SPARKS, ...SPARKS];
+const PLANET_RAMPS = [
+    [C.black, C.brown, C.red, C.lred],
+    [C.black, C.blue, C.lblue, C.cyan],
+    [C.black, C.dgrey, C.green, C.lgreen],
+    [C.black, C.brown, C.orange, C.yellow],
+    [C.black, C.blue, C.purple, C.lred],
+];
+const SMALL_ROCK = 6; // stenar med radie 5–6 kan skjutas sönder, 7–9 tål skott
+const ROCK_RAMPS =[[C.black, C.dgrey, C.grey, C.lgrey], [C.black, C.brown, C.orange, C.lgrey]];
+
+function breakApart(o, debris, parts) { // föremålet delas i bitar som snurrar iväg
+    for (const [color, w, h] of parts) {
+        const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * (w * h > 2 ? 25 : 60);
+        debris.push({ x: o.x, y: o.y, vx: o.vx * 0.5 + Math.cos(a) * v, vy: Math.sin(a) * v, w, h, color,
+            spin: (Math.random() - 0.5) * 10, rot: 0, life: 1 + Math.random() * 0.6 });
+    }
+}
+
+function spawn() {
+    const t = Math.random(), x = 10 + Math.random() * (W - 20), R = Math.random;
+    if (t < 0.5) {
+        const r = 5 + Math.floor(R() * 5);
+        return { kind: 'asteroid', x, y: -r, r, vx: 0, rot: R() * 6, seed: R() * 6, ramp: R() < 0.3 ? 1 : 0,
+            craters: Array.from({ length: 2 }, () => [R() * 6.28, R() * r * 0.5, 1 + R() * 1.5]) };
+    }
+    if (t < 0.8) {
+        const r = 12 + Math.floor(R() * 10), rmp = Math.floor(R() * PLANET_RAMPS.length);
+        return { kind: 'planet', x, y: -r, r, vx: 0, ramp: rmp, color: PLANET_RAMPS[rmp][2], ring: R() < 0.5,
+            style: R() < 0.5 ? 'gas' : 'rock', seed: R() * 6,
+            craters: Array.from({ length: 4 }, () => { const a = R() * 6.28, d = R() * r * 0.6; return [Math.cos(a) * d, Math.sin(a) * d, 1.5 + R() * 2.5]; }) };
+    }
+    return { kind: 'satellite', x, y: -6, r: 5, vx: (R() < 0.5 ? -1 : 1) * (10 + R() * 15) };
+}
+
+// --- Sprites ---
+function planetSprite(o) { // skuggad planet med gasband eller kratrar, ring bakom/framför
+    const r = o.r, rx = o.ring ? Math.round(r * 1.7) : r, ry = r * 0.38, cx = rx + 1, cy = r + 1, rmp = PLANET_RAMPS[o.ramp];
+    o.off = [cx, cy];
+    return sprite(rx * 2 + 3, r * 2 + 3, (px, py) => {
+        const x = px - cx, y = py - cy, inPlanet = x * x + y * y <= r * r + r * 0.8;
+        if (o.ring) {
+            const yy = y - x * 0.18, e = (x * x) / (rx * rx) + (yy * yy) / (ry * ry);
+            if (e > 0.62 && e < 1 && (yy >= 0 || !inPlanet)) // bakre halvan döljs av planeten
+                return e < 0.8 ? ((px + py) & 1 ? C.lgrey : C.grey) : (yy < 0 ? C.orange : C.yellow);
+        }
+        if (!inPlanet) return null;
+        let t = light(x / r, y / r);
+        if (o.style === 'gas') t += Math.sin(y * 0.8 + o.seed) * 0.12 + Math.sin(y * 0.31 + o.seed * 2) * 0.08;
+        else for (const [kx, ky, kr] of o.craters) {
+            const d = Math.hypot(x - kx, y - ky);
+            if (d < kr) t -= 0.22; else if (d < kr + 1 && x - kx + y - ky > 0) t += 0.12; // ljus kraterkant nere till höger
+        }
+        return ramp(rmp, t, px, py);
+    });
+}
+function asteroidFrames(o) { // ojämn klump med kratrar, 8 rotationsbilder
+    const r = o.r, n = 8, sz = r * 2 + 3, c = r + 1, k = o.seed, rmp = ROCK_RAMPS[o.ramp];
+    return Array.from({ length: n }, (_, f) => sprite(sz, sz, (px, py) => {
+        const x = px - c, y = py - c, d = Math.hypot(x, y), turn = f * Math.PI * 2 / n, a = Math.atan2(y, x) - turn;
+        const edge = r * (0.8 + 0.12 * Math.sin(3 * a + k) + 0.08 * Math.sin(5 * a + k * 2) + 0.05 * Math.sin(7 * a + k * 3));
+        if (d > edge) return null;
+        let t = light(x / r, y / r);
+        for (const [ca, cd, cr] of o.craters) {
+            const kx = Math.cos(ca + turn) * cd, ky = Math.sin(ca + turn) * cd, dd = Math.hypot(x - kx, y - ky);
+            if (dd < cr) t -= 0.25; else if (dd < cr + 1 && x - kx + y - ky > 0) t += 0.15;
+        }
+        return ramp(rmp, t, px, py);
+    }));
+}
+let SHIP, SAT, UFO, PANEL, BIG_SHIP;
+function bigShipSprite() { // detaljerat skepp för startsidan: skuggad kropp, cockpit, svepta vingar, kanoner, två motorer
+    return sprite(31, 38, (px, y) => {
+        const x = px - 15, ax = Math.abs(x);
+        if (ax >= 12 && ax <= 13 && y >= 20 && y <= 34) return y <= 21 ? C.red : ax === 12 ? C.lgrey : C.grey; // vingspetskanoner
+        if (y >= 33 && ax >= 1 && ax <= 4) return y >= 36 && (ax === 2 || ax === 3) ? C.orange : C.dgrey; // motormunstycken
+        const hw = y < 10 ? 0.5 + y * 0.3 : 3.5 + (y - 10) * 0.04;
+        if (y <= 34 && ax <= hw) {
+            if ((x * x) / 4 + ((y - 13) ** 2) / 16 <= 1) return x < 0 && y < 12 ? C.white : x > 0 ? C.blue : C.cyan; // cockpit
+            if (y === 24 || y === 25) return ax <= 1 ? C.white : C.red; // ränder
+            return ramp([C.dgrey, C.grey, C.lgrey, C.white], 0.55 - 0.5 * (x / hw), px, y);
+        }
+        const span = Math.min(12, 3 + (y - 17) * 0.75);
+        if (y >= 17 && y <= 32 && ax <= span) {
+            if (y === 32 || ax >= Math.floor(span)) return C.blue; // vingkant
+            if (ax % 4 === 0) return C.blue; // panelfogar
+            if (y === 29 && ax >= 6 && ax <= 9) return C.yellow; // markering
+            return ramp([C.blue, C.lblue, C.lgrey], 0.8 - ax / 14 - (y - 17) / 40, px, y);
+        }
+        return null;
+    });
+}
+function makeSprites() {
+    BIG_SHIP = bigShipSprite();
+    const SHIP_ROWS = [
+        '.....w.....',
+        '....wwg....',
+        '....wcg....',
+        '...wccgg...',
+        '...wwcgg...',
+        '..bwwwggb..',
+        '.bbwwrggbb.',
+        'bbBwwwggBbb',
+        'bB.wgggg.Bb',
+        'B...ddd...B',
+    ];
+    const SHIP_COL = { w: C.white, g: C.lgrey, c: C.cyan, b: C.lblue, B: C.blue, r: C.red, d: C.dgrey };
+    SHIP = sprite(11, SHIP_ROWS.length, (x, y) => SHIP_COL[SHIP_ROWS[y][x]] || null);
+    SAT = sprite(19, 7, (x, y) => { // två solpaneler, guldfoliekropp, antenn
+        if ((x <= 6 || x >= 12) && y >= 1 && y <= 5) {
+            if (y === 1 || y === 5 || x === 0 || x === 6 || x === 12 || x === 18) return C.grey;
+            return y === 3 || x % 3 === 0 ? C.blue : ((x + y) % 4 === 0 ? C.cyan : C.lblue);
+        }
+        if ((x === 7 || x === 11) && y === 3) return C.grey;
+        if (x >= 8 && x <= 10 && y >= 1 && y <= 5) return y === 1 ? C.white : x === 10 ? C.grey : y === 3 ? C.yellow : y === 4 ? C.orange : C.lgrey;
+        if (x === 9 && y === 0) return C.lgrey;
+        return null;
+    });
+    UFO = sprite(17, 9, (px, py) => { // cyan glaskupol och metalldisk med skuggad undersida
+        const x = px - 8, y = py - 5;
+        if (y < 0 && (x * x) / 12.96 + ((y + 0.5) ** 2) / 17.64 <= 1) return x <= -1 && y <= -3 ? C.white : x >= 2 ? C.lblue : C.cyan;
+        if ((x * x) / 68.9 + ((y - 1) ** 2) / 6.76 <= 1) return y <= -1 ? (x < -2 ? C.white : C.lgrey) : y === 0 ? C.lgrey : y === 1 ? C.grey : C.dgrey;
+        return null;
+    });
+    PANEL = sprite(W, 62, (x, y) => (x + y) & 1 ? C.black : null); // halvgenomskinlig mörk ruta för GAME OVER
+}
+
+function drawSun(g, o, tick) { // ditherat glödsken, skuggad kärna, roterande strålar
+    const x = Math.round(o.x), y = Math.round(o.y);
+    const glow = o.red ? C.red : C.orange, core = o.red ? [C.red, C.lred, C.white] : [C.orange, C.yellow, C.white];
+    g.fillStyle = glow;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > 3.5 && d <= 6 && dith(dx + (tick >> 3), dy) + 0.5 < (1 - (d - 3.5) / 2.5) * 0.7) g.fillRect(x + dx, y + dy, 1, 1);
+    }
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+        if (dx * dx + dy * dy > 10) continue;
+        g.fillStyle = ramp(core, light(dx / 3, dy / 3) + 0.2, x + dx, y + dy); g.fillRect(x + dx, y + dy, 1, 1);
+    }
+    for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4 + tick * 0.04;
+        for (const dist of k % 2 ? [5] : [5, 6, 7]) {
+            g.fillStyle = dist === 5 ? core[1] : glow;
+            g.fillRect(x + Math.round(Math.cos(a) * dist), y + Math.round(Math.sin(a) * dist), 1, 1);
+        }
+    }
+}
+
+function drawCrystal(g, o, tick) { // laser-power-up: glittrande cyan kristall
+    const x = Math.round(o.x), y = Math.round(o.y);
+    [1, 3, 5, 7, 5, 3, 1].forEach((w, i) => {
+        const h = (w - 1) / 2, row = y - 3 + i;
+        for (let dx = -h; dx <= h; dx++) {
+            g.fillStyle = dx < 0 ? (i < 3 ? C.white : C.cyan) : dx === 0 ? C.white : (i < 3 ? C.lblue : C.blue);
+            g.fillRect(x + dx, row, 1, 1);
+        }
+    });
+    g.fillStyle = tick % 8 < 4 ? C.white : C.cyan; // roterande glitter
+    for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2 + tick * 0.08;
+        g.fillRect(x + Math.round(Math.cos(a) * 6), y + Math.round(Math.sin(a) * 6), 1, 1);
+    }
+}
+
+function drawObstacle(g, o, tick) {
+    const x = Math.round(o.x), y = Math.round(o.y);
+    if (o.kind === 'ufo') {
+        g.drawImage(UFO, x - 8, y - 5);
+        const lit = Math.floor(tick / 5) % 5;
+        [-6, -3, 0, 3, 6].forEach((lx, i) => { g.fillStyle = i === lit ? C.yellow : i === (lit + 1) % 5 ? C.white : C.red; g.fillRect(x + lx, y + 1, 1, 1); });
+    } else if (o.kind === 'sun') {
+        if (o.laser) drawCrystal(g, o, tick); else drawSun(g, o, tick);
+    } else if (o.kind === 'planet') {
+        o.spr ??= planetSprite(o);
+        g.drawImage(o.spr, x - o.off[0], y - o.off[1]);
+        if (o.flash > 0) disc(g, o.x, o.y, o.r, C.white); // blinkar vitt vid träff
+    } else if (o.kind === 'asteroid') {
+        o.frames ??= asteroidFrames(o);
+        const f = ((Math.floor(o.rot / (Math.PI * 2) * 8) % 8) + 8) % 8;
+        g.drawImage(o.frames[f], x - o.r - 1, y - o.r - 1);
+    } else {
+        g.drawImage(SAT, x - 9, y - 3);
+        g.fillStyle = tick % 40 < 20 ? C.red : C.white; g.fillRect(x, y - 4, 1, 1);
+    }
+}
+
+function drawShip(g, x, y, tick) {
+    x = Math.round(x); y = Math.round(y);
+    g.drawImage(SHIP, x - 5, y - 7);
+    const len = 3 + (tick % 4 < 2 ? 1 : 0); // flimrande motorflamma
+    const rows = [[C.yellow, C.white], [C.orange, C.yellow], [null, C.orange], [null, C.red]];
+    for (let i = 0; i < len; i++) {
+        const [side, mid] = rows[i];
+        if (side) { g.fillStyle = side; g.fillRect(x - 1, y + 3 + i, 3, 1); }
+        g.fillStyle = mid; g.fillRect(x, y + 3 + i, 1, 1);
+    }
+    const blink = tick % 30 < 15; // positionsljus på vingspetsarna
+    g.fillStyle = blink ? C.red : C.blue; g.fillRect(x - 5, y + 2, 1, 1);
+    g.fillStyle = blink ? C.lgreen : C.blue; g.fillRect(x + 5, y + 2, 1, 1);
+}
+
+window.startGame = function () {
+    const cv = document.getElementById('game');
+    if (!cv || cv._running) return;
+    cv._running = true;
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    makeSprites();
+
+    // Bakgrund: tre stjärnlager i olika fart + en ditherad nebulosa långt bak (sömlöst upprepad i höjdled)
+    const STAR_SPEED = [0, 0.12, 0.35, 0.85];
+    const stars = Array.from({ length: 55 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, s: i < 30 ? 1 : i < 47 ? 2 : 3 }));
+    const NEB_H = H * 2;
+    const blobs = Array.from({ length: 6 }, () => ({ x: Math.random() * W, y: Math.random() * NEB_H, r: 20 + Math.random() * 35, k: 0.3 + Math.random() * 0.4 }));
+    const NEB = sprite(W, NEB_H, (x, y) => {
+        let d = 0;
+        for (const b of blobs) { let dy = Math.abs(y - b.y); dy = Math.min(dy, NEB_H - dy); const dx = x - b.x; d += b.k * Math.exp(-(dx * dx + dy * dy) / (b.r * b.r)); }
+        const t = d * 0.8 + dith(x, y); // dämpad: bara glest, mörkblått rutmönster
+        return t < 0.85 ? null : C.blue;
+    });
+    let nebY = 0;
+    const CYCLE = [C.red, C.lred, C.orange, C.yellow, C.white, C.yellow, C.orange, C.lred]; // rasterfärger för GAME OVER
+
+    let dir = 0, keys = { l: false, r: false }, mode = 'title'; // 'title' = startsidan, 'play' = spelet
+    const start = () => { mode = 'play'; reset(); };
+    let s, last = performance.now(), tick = 0, best = 0, newBest = false;
+    try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
+
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, laser: 0, beam: 0 }; sfx.start(); }
+    const score = () => Math.floor(s.dist) + s.bonus;
+    function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
+        o.hit = true;
+        s.bonus += 10;
+        if (o.kind === 'ufo') { s.inv = 10; breakApart(o, s.debris, UFO_PARTS); sfx.ufoDown(); return; }
+        if (o.kind === 'satellite') { breakApart(o, s.debris, SATELLITE_PARTS); sfx.breakup(); }
+        else if (o.kind === 'planet') {
+            const rmp = PLANET_RAMPS[o.ramp]; sfx.breakup(); noise(0.6, 0.3);
+            breakApart(o, s.debris, [[rmp[2], 5, 4], [rmp[2], 4, 4], [rmp[3], 4, 3], [rmp[1], 3, 3], [rmp[2], 3, 2], [rmp[3], 3, 3], [C.yellow, 4, 1], [C.yellow, 3, 1], ...SPARKS]);
+        } else {
+            const rmp = ROCK_RAMPS[o.ramp], big = o.r > SMALL_ROCK; noise(0.25, 0.2); tone('square', 400, 90, 0.15, 0.08);
+            breakApart(o, s.debris, [[rmp[2], 2, 2], [rmp[3], 2, 2], [rmp[1], 2, 1], [rmp[2], 1, 2], [rmp[3], 1, 1], [rmp[2], 1, 1],
+                ...(big ? [[rmp[2], 3, 3], [rmp[3], 3, 2], [rmp[1], 2, 3]] : [])]);
+        }
+    }
+    const fire = () => {
+        if (s.dead || s.cool > 0) return;
+        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); return; } // laser ersätter vanliga skott
+        for (const vx of s.spread > 0 ? [-60, 0, 60] : [0]) s.shots.push({ x: s.x, y: s.y - 8, vx, big: s.big > 0 }); // röd sol: framåt + snett åt sidorna
+        s.cool = 0.2; (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
+    };
+    reset();
+    const unlock = () => audio(); // startmelodin spelas av reset() när spelet börjar
+
+    const setDir = () => dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    addEventListener('keydown', e => {
+        if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); // annars flyttar Android/WebView fokus
+        unlock();
+        if (mode === 'title') { start(); return; }
+        if (e.key === 'ArrowLeft') keys.l = true; else if (e.key === 'ArrowRight') keys.r = true;
+        else if (e.key === ' ' || e.key === 'ArrowUp') { if (!s.dead) fire(); else if (e.key === ' ') reset(); }
+        setDir();
+    });
+    addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; setDir(); });
+    const touch = e => { // vänster/höger halva av canvasen
+        const b = cv.getBoundingClientRect();
+        dir = (e.clientX - b.left) < b.width / 2 ? -1 : 1;
+    };
+    cv.addEventListener('pointerdown', e => { unlock(); if (mode === 'title') { start(); return; } if (s.dead && performance.now() - s.deadAt > 600) { reset(); return; } touch(e); fire(); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') touch(e); });
+    cv.addEventListener('pointerup', () => { dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); });
+    cv.addEventListener('pointercancel', () => { dir = 0; });
+
+    function update(dt) {
+        for (const d of s.debris) { d.x += d.vx * dt; d.y += (d.vy + s.speed * 0.6) * dt; d.rot += d.spin * dt; d.life -= dt; }
+        s.debris = s.debris.filter(d => d.life > 0);
+        if (s.dead) return;
+        s.cool -= dt; s.big -= dt; s.inv -= dt;
+        s.ufoNext -= dt;
+        if (s.ufoNext <= 0) { // tefatet korsar skärmen upptill och försvinner om det inte skjuts ner
+            s.ufoNext = 25 + Math.random() * 20;
+            const left = Math.random() < 0.5;
+            s.obs.push({ kind: 'ufo', x: left ? -10 : W + 10, y: 35, r: 6, vx: left ? 45 : -45, phase: 0, turns: 0 });
+            sfx.ufo();
+        }
+        s.sunNext -= dt;
+        if (s.sunNext <= 0) { s.sunNext = 8 + Math.random() * 7; s.obs.push({ kind: 'sun', x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        s.redNext -= dt; s.spread -= dt;
+        if (s.redNext <= 0) { s.redNext = 15 + Math.random() * 10; s.obs.push({ kind: 'sun', red: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        s.laserNext -= dt;
+        if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', laser: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        for (const b of s.shots) {
+            b.y -= 160 * dt; b.x += b.vx * dt;
+            for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && Math.hypot(o.x - b.x, o.y - b.y) < o.r + (o.kind === 'satellite' ? 4 : 0) + (b.big ? 4 : 1)) {
+                b.y = -99; // skottet förbrukas mot alla hinder; satelliter, tefat, små stenar och (med stora skott) planeter går sönder
+                if (o.kind === 'satellite' || o.kind === 'ufo' || (o.kind === 'asteroid' && o.r <= SMALL_ROCK)) destroy(o);
+                else if (o.kind === 'planet' && b.big) { // bara stora skott biter på planeter
+                    o.hp = (o.hp ?? Math.floor((o.r - 12) / 2) + 2) - 1; // radie 12–13: 2 skott ... 20–21: 6 skott
+                    o.flash = 0.1;
+                    if (o.hp > 0) { tone('square', 300, 150, 0.08, 0.1); break; }
+                    destroy(o);
+                }
+                break;
+            }
+        }
+        s.shots = s.shots.filter(b => b.y > -4 && b.x > -4 && b.x < W + 4);
+        s.laser -= dt; s.beam -= dt;
+        if (s.beam > 0) for (const o of s.obs) { // laserstrålen spränger allt framför skeppet med en träff
+            if (!o.hit && o.kind !== 'sun' && o.y < s.y && Math.abs(o.x - s.x) < o.r + (o.kind === 'satellite' ? 6 : 2)) destroy(o);
+        }
+        s.obs = s.obs.filter(o => !o.hit);
+        s.speed = 50 + s.dist / 40; // farten ökar med sträckan
+        const before = s.dist;
+        s.dist += s.speed * dt;
+        if (Math.floor(s.dist / 500) > Math.floor(before / 500)) sfx.milestone();
+        s.x = Math.max(5, Math.min(W - 5, s.x + dir * 70 * dt));
+        s.next -= dt;
+        if (s.next <= 0) { s.obs.push(spawn()); s.next = (28 + Math.random() * 30) / s.speed; }
+        for (const o of s.obs) {
+            if (o.kind === 'ufo') { // sicksackar i sidled, vänder vid kanten en gång, sedan flyger det iväg
+                o.phase += dt * 4; o.x += o.vx * dt; o.y = 35 + Math.sin(o.phase) * 10;
+                if ((o.x < 10 && o.vx < 0) || (o.x > W - 10 && o.vx > 0)) { if (o.turns++ < 1) o.vx = -o.vx; else if (o.x < -12 || o.x > W + 12) o.hit = true; }
+                continue;
+            }
+            o.y += s.speed * dt; o.x += o.vx * dt; if (o.kind === 'asteroid') o.rot += dt * 2;
+            if (o.flash > 0) o.flash -= dt;
+            if (o.kind === 'sun') { // svävar i en sinusbana; plockas upp i stället för att krascha
+                o.phase += dt * 2; o.x = W / 2 + Math.sin(o.phase) * (W / 2 - 12);
+                if (Math.hypot(o.x - s.x, o.y - (s.y - 2)) < o.r + 6) { o.hit = true;
+                    if (o.laser) { s.laser = 5; sfx.laserPowerup(); } // laser håller bara 5 sek
+                    else if (o.red) { s.spread = 10; sfx.redPowerup(); } else { s.big = 10; sfx.powerup(); } }
+                continue;
+            }
+            if (o.kind === 'satellite' && (o.x < 8 || o.x > W - 8)) o.vx = -o.vx;
+            const rr = o.r + (o.kind === 'satellite' ? 4 : 0) + 2; // hitbox: lite förlåtande
+            // odödlig (s.inv > 0): flyger rakt igenom hindren
+            if (s.inv <= 0 && Math.hypot(o.x - s.x, o.y - (s.y - 2)) < rr) { s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
+                if (newBest) { best = score(); try { localStorage.setItem('lab.highscore', best); } catch { } } sfx.crash(); return; }
+            if (!o.passed && o.y > s.y) { o.passed = true; if (Math.abs(o.x - s.x) < rr + 10) sfx.whoosh(); } // nära ögat
+        }
+        s.obs = s.obs.filter(o => o.y < H + 30);
+    }
+
+    function drawBackground(inv, speed) {
+        // odödlig: bakgrunden blinkar (ca 4 ggr/s, mörka färger för att inte blända), snabbare sista 2 sek
+        const flash = inv && tick % (s.inv > 2 ? 16 : 8) < (s.inv > 2 ? 8 : 4);
+        g.fillStyle = flash ? C.blue : C.black;
+        g.fillRect(0, 0, W, H);
+        const oy = Math.floor(nebY % NEB_H);
+        g.drawImage(NEB, 0, oy - NEB_H); g.drawImage(NEB, 0, oy);
+        const streak = Math.max(1, Math.min(6, Math.floor(speed / 60))); // närmaste stjärnorna drar ut vid hög fart
+        stars.forEach((st, i) => {
+            const x = Math.round(st.x), y = Math.round(st.y);
+            if (st.s === 1) { g.fillStyle = C.dgrey; g.fillRect(x, y, 1, 1); }
+            else if (st.s === 2) { g.fillStyle = i % 2 ? C.grey : C.lgrey; g.fillRect(x, y, 1, 1); }
+            else {
+                g.fillStyle = C.dgrey; g.fillRect(x, y - streak, 1, streak);
+                g.fillStyle = ((i * 7 + (tick >> 3)) % 13 === 0) ? C.cyan : C.white; g.fillRect(x, y, 1, 1); // glimtar ibland
+            }
+        });
+    }
+
+    function drawHud() {
+        g.fillStyle = C.black; g.fillRect(0, 0, W, 10);
+        g.fillStyle = C.blue; g.fillRect(0, 10, W, 1);
+        for (let x = 0; x < W; x += 2) g.fillRect(x, 11, 1, 1);
+        text(g, String(score()).padStart(6, '0'), 3, 3, C.white, { shadow: C.blue });
+        text(g, String(Math.max(best, score())).padStart(6, '0'), W - 3, 3, C.cyan, { align: 'right', shadow: C.blue });
+        text(g, 'HI', W - 3 - 23 - 4, 3, C.lblue, { align: 'right', shadow: C.blue });
+        // power-up-mätare med ikon; blinkar sista 2 sek
+        let mx = 3;
+        const meter = (t, col, icon) => {
+            if (t <= 0 || s.dead) return;
+            icon(mx + 2, 16);
+            g.fillStyle = C.dgrey; g.fillRect(mx + 6, 15, 25, 3);
+            if (t > 2 || tick % 8 < 4) { g.fillStyle = col; g.fillRect(mx + 6, 15, Math.ceil(t * 2.5), 3); g.fillStyle = C.white; g.fillRect(mx + 6, 15, Math.ceil(t * 2.5), 1); }
+            mx += 35;
+        };
+        meter(s.big, C.yellow, (x, y) => disc(g, x, y, 2, C.yellow));
+        meter(s.spread, C.red, (x, y) => { disc(g, x, y, 2, C.red); g.fillStyle = C.lred; g.fillRect(x - 1, y - 1, 1, 1); });
+        meter(s.inv, C.lgreen, (x, y) => { disc(g, x, y, 2, C.lgreen); g.fillStyle = C.black; g.fillRect(x, y, 1, 1); });
+        meter(s.laser * 2, C.cyan, (x, y) => { g.fillStyle = C.cyan; g.fillRect(x, y - 2, 1, 5); g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = C.white; g.fillRect(x, y - 1, 1, 2); }); // 5 sek visas på samma skala
+    }
+
+    function draw() {
+        const inv = s.inv > 0 && !s.dead;
+        drawBackground(inv, s.dead ? 0 : s.speed);
+        for (const o of s.obs) drawObstacle(g, o, tick);
+        for (const d of s.debris) {
+            if (d.life < 0.4 && tick % 4 < 2) continue; // blinkar innan den försvinner
+            g.fillStyle = d.color;
+            const flip = Math.abs(Math.sin(d.rot)) > 0.7; // grov "rotation": byt bredd/höjd
+            g.fillRect(Math.round(d.x), Math.round(d.y), flip ? d.h : d.w, flip ? d.w : d.h);
+        }
+        for (const b of s.shots) {
+            const x = Math.round(b.x), y = Math.round(b.y);
+            if (b.big) { // glödande plasmaklot
+                g.fillStyle = tick % 4 < 2 ? C.orange : C.red; g.fillRect(x - 1, y - 3, 3, 7); g.fillRect(x - 2, y - 2, 5, 5);
+                g.fillStyle = C.yellow; g.fillRect(x - 1, y - 2, 3, 5);
+                g.fillStyle = C.white; g.fillRect(x, y - 1, 1, 3);
+            } else { g.fillStyle = C.yellow; g.fillRect(x, y, 1, 3); g.fillStyle = C.white; g.fillRect(x, y, 1, 1); }
+        }
+        if (s.beam > 0 && !s.dead) { // laserstråle från nosen upp till statusraden, smalnar av när den slocknar
+            const x = Math.round(s.x), top = 12, h = Math.round(s.y) - 8 - top, wide = s.beam > 0.07;
+            g.fillStyle = tick % 2 ? C.lblue : C.blue; if (wide) g.fillRect(x - 2, top, 5, h);
+            g.fillStyle = C.cyan; g.fillRect(x - 1, top, 3, h);
+            g.fillStyle = C.white; g.fillRect(x, top, 1, h);
+            disc(g, x, Math.round(s.y) - 8, wide ? 3 : 2, C.white); // mynningsblixt
+        }
+        if (!s.dead) {
+            drawShip(g, s.x, s.y, tick);
+            if (inv && (s.inv > 2 || tick % 8 < 4)) { // roterande sköldring
+                for (let i = 0; i < 36; i++) {
+                    if ((i + (tick >> 1)) % 4 >= 2) continue;
+                    const a = i / 36 * Math.PI * 2;
+                    g.fillStyle = [C.lgreen, C.cyan, C.white][(i >> 1) % 3];
+                    g.fillRect(Math.round(s.x + Math.cos(a) * 10), Math.round(s.y - 1 + Math.sin(a) * 10), 1, 1);
+                }
+            }
+        } else { // explosion: vit blixt, ditherad tryckvåg, gnistor
+            const t = (performance.now() - s.deadAt) / 1000;
+            if (t < 0.08) disc(g, s.x, s.y - 2, 9, C.white);
+            else if (t < 0.6) {
+                const rr = 4 + t * 70;
+                g.fillStyle = t < 0.3 ? C.yellow : C.orange;
+                for (let i = 0; i < 48; i++) if ((i + tick) % 2) g.fillRect(Math.round(s.x + Math.cos(i / 48 * Math.PI * 2) * rr), Math.round(s.y - 2 + Math.sin(i / 48 * Math.PI * 2) * rr), 1, 1);
+            }
+            for (let i = 0; i < 14; i++) {
+                const a = i * 0.45, r = t * 40;
+                g.fillStyle = [C.yellow, C.orange, C.red, C.white][i % 4];
+                g.fillRect(Math.round(s.x + Math.cos(a) * r), Math.round(s.y + Math.sin(a) * r), 2, 2);
+            }
+        }
+        drawHud();
+        if (s.dead) {
+            g.drawImage(PANEL, 0, 76);
+            g.fillStyle = C.lblue; g.fillRect(0, 76, W, 1); g.fillRect(0, 137, W, 1);
+            g.fillStyle = C.blue; g.fillRect(0, 77, W, 1); g.fillRect(0, 136, W, 1);
+            text(g, 'GAME OVER', W / 2, 84, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { scale: 2, align: 'center', shadow: C.black });
+            if (newBest) text(g, 'NEW HIGHSCORE!', W / 2, 104, tick % 20 < 10 ? C.yellow : C.lgreen, { align: 'center', shadow: C.black });
+            else text(g, 'HIGHSCORE ' + String(best).padStart(6, '0'), W / 2, 104, C.white, { align: 'center', shadow: C.black });
+            if (tick % 40 < 25) text(g, 'PRESS TO RETRY', W / 2, 122, C.cyan, { align: 'center', shadow: C.black });
+        }
+    }
+
+    const TITLE_SPEED = 300; // startsidan: skeppet rusar fram i hyperfart
+    function drawTitle() {
+        drawBackground(false, TITLE_SPEED);
+        const sx = W / 2 + Math.round(Math.sin(tick * 0.02) * 6), sy = 98 + Math.round(Math.sin(tick * 0.05) * 3);
+        // två motorflammor under det stora skeppet
+        for (const ex of [-3, 2]) {
+            const len = 7 + (tick + ex) % 3;
+            for (let i = 0; i < len; i++) {
+                g.fillStyle = i < 2 ? C.white : i < 4 ? C.yellow : i < 6 ? C.orange : C.red;
+                g.fillRect(sx + ex, sy + 38 + i, 2, 1);
+            }
+        }
+        g.drawImage(BIG_SHIP, sx - 15, sy);
+        g.fillStyle = tick % 30 < 15 ? C.lgreen : C.red; g.fillRect(sx - 13, sy + 20, 1, 1); g.fillRect(sx + 13, sy + 20, 1, 1); // kanonljus
+        // titel med vågande bokstäver och rasterfärger
+        const title = 'HYPER-VIBER', sc = 3, x0 = W / 2 - Math.floor((title.length * 4 * sc - sc) / 2);
+        for (let i = 0; i < title.length; i++) {
+            const dy = Math.round(Math.sin(tick * 0.08 + i * 0.6) * 3);
+            text(g, title[i], x0 + i * 4 * sc, 28 + dy, r => CYCLE[(r + i + (tick >> 2)) % CYCLE.length], { scale: sc, shadow: C.blue });
+        }
+        text(g, 'HI ' + String(best).padStart(6, '0'), W / 2, 160, C.cyan, { align: 'center', shadow: C.blue });
+        if (tick % 40 < 25) text(g, 'PRESS TO START', W / 2, 176, C.white, { align: 'center', shadow: C.blue });
+    }
+
+    function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now; tick++;
+        const v = mode === 'title' ? TITLE_SPEED : s.dead ? 0 : s.speed;
+        for (const st of stars) { st.y += v * STAR_SPEED[st.s] * dt; if (st.y > H) { st.y = 0; st.x = Math.random() * W; } }
+        nebY += v * 0.05 * dt;
+        if (mode === 'title') drawTitle(); else { update(dt); draw(); }
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+};

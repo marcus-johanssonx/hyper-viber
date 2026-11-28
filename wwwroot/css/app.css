@@ -1,0 +1,13 @@
+/* C64-look: blå ram, uppskalad pixelcanvas som fyller skärmen */
+html, body { height: 100%; margin: 0; background: #352879; overflow: hidden; touch-action: none; }
+#app { height: 100%; display: flex; align-items: center; justify-content: center; }
+#game { width: min(100vw, 80vh); aspect-ratio: 160 / 200; image-rendering: pixelated; background: #000; outline: none; }
+
+.loading { color: #7869c4; font: bold 16px monospace; letter-spacing: 2px; }
+
+#blazor-error-ui {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+    padding: 8px 16px; background: #883932; color: #fff; font: 14px monospace;
+}
+#blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 12px; top: 8px; }
+#blazor-error-ui a { color: #bfce72; }

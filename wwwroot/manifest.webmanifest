@@ -1,0 +1,26 @@
+{
+  "name": "Hyper-Viber",
+  "short_name": "Hyper-Viber",
+  "description": "C64-inspirerat rymdspel: väj för och skjut sönder asteroider, planeter och satelliter.",
+  "id": "./",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#352879",
+  "theme_color": "#352879",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    }
+  ]
+}

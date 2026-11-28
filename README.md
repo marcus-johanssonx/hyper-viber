@@ -1,30 +1,30 @@
 # Hyper-Viber
 
-Ett C64-inspirerat rymdspel byggt med Blazor WebAssembly som PWA.
+A C64-inspired space game built with Blazor WebAssembly as a PWA.
 
-**Spela:** https://marcus-johanssonx.github.io/hyper-viber/
+**Play:** https://marcus-johanssonx.github.io/hyper-viber/
 
-Spelet kan installeras som app via webbläsarens meny ("Installera app" eller "Lägg till på hemskärmen") och fungerar sedan utan nät.
+The game can be installed as an app from the browser menu ("Install app" or "Add to Home screen") and then works offline.
 
-## Så spelar du
+## How to play
 
-- **Styr:** tryck på vänster/höger halva av skärmen, eller piltangenterna.
-- **Skjut:** varje tryck skjuter, eller mellanslag / pil upp.
-- Väj för asteroider, planeter och satelliter. Små stenar och satelliter går att skjuta sönder.
+- **Steer:** tap the left/right half of the screen, or use the arrow keys.
+- **Shoot:** every tap fires, or press space / arrow up.
+- Dodge asteroids, planets and satellites. Small rocks and satellites can be shot to pieces.
 
-| Power-up | Effekt |
+| Power-up | Effect |
 |----------|--------|
-| Gul sol | Stora skott i 10 sek, som också biter på planeter |
-| Röd sol | Spridda skott (framåt + snett åt sidorna) i 10 sek |
-| Cyan kristall | Laser i 5 sek som spränger allt med en träff |
-| Flygande tefat (skjut ner) | Odödlig i 10 sek |
+| Yellow sun | Big shots for 10 s that can also break planets |
+| Red sun | Spread shots (forward + diagonally to the sides) for 10 s |
+| Cyan crystal | Laser for 5 s that destroys everything in one hit |
+| Flying saucer (shoot it down) | Invincible for 10 s |
 
-## Utveckling
+## Development
 
-Kräver .NET SDK 11.
+Requires the .NET 11 SDK.
 
 ```powershell
 dotnet watch
 ```
 
-Hela spelet ligger i `wwwroot/game.js` och startas från `Pages/Home.razor` via JS interop. Vid varje push till `main` bygger GitHub Actions (`.github/workflows/pages.yml`) och publicerar till GitHub Pages.
+The whole game lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.

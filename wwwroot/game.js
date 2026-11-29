@@ -74,7 +74,7 @@ window.applySettings = s => {
     document.body.classList.toggle('btn-never', settings.buttons === 'never');
 };
 function audio() { // AudioContext får bara startas efter användarens första tryck
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = settings.volume / 100; master.connect(master); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = settings.volume / 100; master.connect(ac.destination); }
     if (ac.state === 'suspended') ac.resume();
     return ac;
 }

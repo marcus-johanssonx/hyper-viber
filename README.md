@@ -14,6 +14,16 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 - **Smart bomb:** press Enter, or tap the BOMB button (or the bomb icons in the top right). It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
 - Dodge asteroids, planets and satellites. The game speeds up the further you fly, up to a top speed.
 
+### Settings
+
+Open the settings with the gear button on the start screen, or press S. Changes are saved in the browser right away.
+
+| Setting | Options |
+|---------|---------|
+| Sound | Volume 0–100 % (0 = off) |
+| Vibration | On or off (vibration only works on Android) |
+| Touch buttons | Auto (shown on touch screens, hidden when you use the keyboard), Always or Never |
+
 ### Scoring
 
 You earn points for the distance you fly. Shooting things down gives bonus points:
@@ -67,4 +77,4 @@ dotnet watch
 
 To test a specific level, add `?level=N` to the address, for example `?level=2`.
 
-The game itself (graphics, sound and game logic) lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. The high score list is Blazor: `Services/HighscoreService.cs` stores the top 10 in localStorage, and `Components/HighscoreList.razor` shows the list and the name entry. The game calls back into C# (`OnPlay`, `OnGameOver`) through a `DotNetObjectReference`. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.
+The game itself (graphics, sound and game logic) lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. The high score list is Blazor: `Services/HighscoreService.cs` stores the top 10 in localStorage, and `Components/HighscoreList.razor` shows the list and the name entry. The settings work the same way: `Services/SettingsService.cs` stores them and passes them to the game, and `Components/SettingsPanel.razor` is the settings panel. The game calls back into C# (`OnPlay`, `OnGameOver`) through a `DotNetObjectReference`. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.

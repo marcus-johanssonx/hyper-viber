@@ -581,19 +581,22 @@ describe('värld 3: fiender', () => {
         g.key('Enter');
         assert.equal(g.s.bonus, 10, 'sporerna ger inga poäng');
         g.s.inv = 0;
-        g.s.obs.push({ kind: 'spore', x: g.s.x, y: g.s.y - 2, r: 2, vx: 0, vy: 0, hp: 1 });
+        g.s.obs.push({ kind: 'spore', x: g.s.x, y: g.s.y - 2, r: 2, vx: 0, vy: 0, hp: 1, d: 0 });
         g.run(0.05);
         assert.equal(g.s.dead, true);
     });
 
-    test('sporer från en kapsel som skjuts på nära håll dödar inte direkt', () => {
+    test('sporer är dödliga vid sprängningen och ofarligare ju längre bort de kommit, tills de försvinner', () => {
         const g = level3();
-        const pod = { kind: 'pod', x: g.s.x, y: g.s.y - 14, r: 5, vx: 0, vy: 0, hp: 1 };
-        g.s.obs.push(pod);
-        g.key(' '); g.run(0.05);
-        assert.ok(pod.hit);
-        g.key('ArrowLeft'); g.run(0.4);
-        assert.equal(g.s.dead, false, 'hann väja');
+        const spore = d => ({ kind: 'spore', x: g.s.x, y: g.s.y - 2, r: 2, vx: 0, vy: 0, hp: 1, d });
+        const dies = d => { g.s.dead = false; g.s.obs = [spore(d)]; g.run(1 / 60); return g.s.dead; };
+        assert.equal(dies(0), true, 'precis vid sprängningen');
+        const near = spore(0), far = spore(25);
+        for (const [o, dx] of [[near, 3.5], [far, 3]]) { g.s.dead = false; o.x = g.s.x + dx; g.s.obs = [o]; g.run(1 / 60); assert.equal(g.s.dead, o === near, 'träffytan krymper med avståndet'); }
+        g.s.dead = false; g.s.obs = [spore(31)]; g.run(1 / 60);
+        assert.equal(g.s.dead, false, 'utanför räckvidd');
+        assert.ok(g.s.obs.every(o => o.hit), 'sporen har försvunnit');
+        assert.equal(g.s.bonus, 0);
     });
 
     test('Bio-Drone tål 2 träffar, Jelly Sentinel 3 och Mimic 2; alla ger 10 poäng', () => {
@@ -709,6 +712,19 @@ describe('värld 3: fiender', () => {
         let n = 0;
         g.run(60, () => { for (const o of g.s.obs) if (o.kind === 'mimic' && !o.counted) { o.counted = true; n++; } g.s.dist = g.s.lvStart + 1000; });
         assert.equal(n, 2);
+    });
+});
+
+describe('värld 3: eldhastighet', () => {
+    test('i värld 3 skjuter skeppet nästan dubbelt så fort som i värld 1', () => {
+        const fired = level => {
+            const g = calm({ search: '?level=' + level }); g.s.inv = 1e9;
+            let n = 0, prev = 0;
+            g.press('fire');
+            g.run(2, () => { if (g.s.cool > prev) n++; prev = g.s.cool; return false; });
+            return n;
+        };
+        assert.ok(fired(3) >= fired(1) * 1.6, `${fired(3)} mot ${fired(1)}`);
     });
 });
 

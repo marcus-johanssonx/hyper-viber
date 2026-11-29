@@ -14,6 +14,8 @@ node --test tests/js/game.test.mjs             # game logic (Node 22+, no npm pa
 node --test --test-name-pattern "boss" tests/js/game.test.mjs                            # single JS test
 ```
 
+Before merging changes to the game (`game.js`, `tests/js`, CSS/HTML or the interop), run the `game-reviewer` subagent (`.claude/agents/game-reviewer.md`); it runs the tests and reports ranked findings without editing code.
+
 CI (`.github/workflows/pages.yml`) runs both test suites on every push to `main`, then publishes to GitHub Pages; a failing test blocks the deploy. There is no linter.
 
 ## Architecture notes

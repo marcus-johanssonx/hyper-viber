@@ -77,6 +77,16 @@ function tone(type, f0, f1, dur, vol = 0.15, delay = 0) {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
 }
+function eerie(f0, f1, dur, vol, delay) { // kuslig vissling: sinus som glider mellan toner med vibrato, plus ett svagt eko
+    if (!ac) return;
+    for (const [d, v] of [[0, vol], [0.25, vol * 0.35]]) {
+        const t = ac.currentTime + delay + d, o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.4);
+        lfo.frequency.value = 6; lg.gain.value = f1 * 0.015; lfo.connect(lg).connect(o.frequency);
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(v, t + 0.15); g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); lfo.start(t); lfo.stop(t + dur);
+    }
+}
 function noise(dur, vol = 0.3) {
     if (!ac) return;
     const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
@@ -96,6 +106,7 @@ const sfx = {
         tone('sawtooth', 500, 60, 0.3, 0.16); tone('square', 120, 40, 0.25, 0.14); noise(0.18, 0.22);
     },
     powerup: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone('square', f, f, 0.06, 0.1, i * 0.05)),
+    ufoBoss: () => [[523, 523, 1.0, 0], [523, 622, 0.9, 1.0], [622, 494, 1.2, 1.9], [494, 466, 1.8, 3.1]].forEach(([a, b, d, w]) => eerie(a, b, d, 0.1, w)), // kuslig signal när UFO-bossen kommer
     ufo: () => { for (let i = 0; i < 8; i++) tone('square', i % 2 ? 700 : 500, i % 2 ? 500 : 700, 0.12, 0.06, i * 0.12); }, // varnande tjut
     ufoDown: () => { noise(0.8, 0.3); [1047, 784, 1047, 1319, 1568].forEach((f, i) => tone('sawtooth', f, f, 0.08, 0.1, 0.1 + i * 0.07)); },
     redPowerup: () => [0, 1, 2].forEach(i => { // tre sågtandssvep som "sprids" uppåt i tonhöjd
@@ -186,7 +197,7 @@ function asteroidFrames(o) { // ojämn klump med kratrar, 8 rotationsbilder
         return ramp(rmp, t, px, py);
     }));
 }
-let SHIP, SAT, UFO, PANEL, BIG_SHIP, BOSS, EUFO, ALIENS;
+let SHIP, SAT, UFO, PANEL, BIG_SHIP, BOSS, BOSS_UFO, EUFO, ALIENS;
 function bigShipSprite() { // detaljerat skepp för startsidan: skuggad kropp, cockpit, svepta vingar, kanoner, två motorer
     return sprite(31, 38, (px, y) => {
         const x = px - 15, ax = Math.abs(x);
@@ -253,6 +264,13 @@ function makeSprites() {
     ];
     ALIENS = [[C.lgreen, C.green], [C.lred, C.purple]].map(([light, dark]) => ALIEN_ROWS.map(rows =>
         sprite(11, 7, (x, y) => ({ g: light, G: dark, w: C.white, k: C.black })[rows[y][x]] || null)));
+    BOSS_UFO = sprite(29, 15, (px, py) => { // bossen i jämna banor: stort UFO med röd kupol och lila disk
+        const x = px - 14, y = py - 8;
+        if (y < 0 && (x * x) / 30 + ((y + 1) ** 2) / 36 <= 1) return x <= -2 && y <= -4 ? C.white : x >= 2 ? C.red : C.lred;
+        if ((x * x) / 196 + ((y - 1) ** 2) / 12 <= 1) return y <= -1 ? (x < -4 ? C.lgrey : C.purple) : y === 0 ? C.lgrey : y <= 2 ? C.purple : C.dgrey;
+        if (y >= 4 && y <= 6 && Math.abs(x) <= 2) return y === 6 ? C.red : C.grey; // laserkanon under disken
+        return null;
+    });
     BOSS = sprite(22, 20, (x, y) => BOSS_COL[BOSS_ROWS[y >> 1][x >> 1]] || null);
     SAT = sprite(19, 7, (x, y) => { // två solpaneler, guldfoliekropp, antenn
         if ((x <= 6 || x >= 12) && y >= 1 && y <= 5) {
@@ -473,7 +491,7 @@ window.startGame = function () {
     const xs = () => s.twin > 0 ? [s.x, s.x + TWIN_DX] : [s.x]; // tvillingskeppet flyger till höger om originalet
     const fire = () => {
         if (s.dead || s.outro || s.cool > 0) return;
-        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); if (s.boss && s.boss.y > 0 && xs().some(sx => Math.abs(s.boss.x - sx) < 11)) hitBoss(4); return; } // laser ersätter vanliga skott
+        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); if (s.boss && s.boss.y > 0 && xs().some(sx => Math.abs(s.boss.x - sx) < (s.boss.ufo ? 14 : 11))) hitBoss(4); return; } // laser ersätter vanliga skott
         for (const sx of xs()) for (const vx of s.spread > 0 ? [-60, 0, 60] : [0]) s.shots.push({ x: sx, y: s.y - 8, vx, big: s.big > 0 }); // röd sol: framåt + snett åt sidorna
         s.cool = 0.2; (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
     };
@@ -533,7 +551,7 @@ window.startGame = function () {
         if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', laser: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         for (const b of s.shots) {
             b.y -= 160 * dt; b.x += b.vx * dt;
-            if (s.boss && Math.abs(b.x - s.boss.x) < 11 && Math.abs(b.y - s.boss.y) < 10) { b.y = -99; hitBoss(b.big ? 2 : 1); if (!s.boss) break; continue; }
+            if (s.boss && Math.abs(b.x - s.boss.x) < (s.boss.ufo ? 14 : 11) && Math.abs(b.y - s.boss.y) < (s.boss.ufo ? 8 : 10)) { b.y = -99; hitBoss(b.big ? 2 : 1); if (!s.boss) break; continue; }
             for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && o.kind !== 'meteor' && Math.hypot(o.x - b.x, o.y - b.y) < o.r + (o.kind === 'satellite' ? 4 : 0) + (b.big ? 4 : 1)) {
                 b.y = -99; // skottet förbrukas mot alla hinder; satelliter, tefat, små stenar och (med stora skott) planeter går sönder
                 if (o.kind === 'satellite' || o.kind === 'ufo' || (o.kind === 'asteroid' && (o.r <= SMALL_ROCK || lv2()))) destroy(o);
@@ -553,12 +571,19 @@ window.startGame = function () {
         }
         s.obs = s.obs.filter(o => !o.hit);
         const ld = s.dist - s.lvStart, ending = ld >= LEVEL_LEN; // sträcka på denna bana
-        if (ending && !s.ended) { s.ended = true; s.boss = { x: W / 2, y: -12, vx: 30, hp: BOSS_HP, cool: 2, flash: 0 }; s.msg = 'BOSS'; s.msgT = 2.5; sfx.ufo(); }
+        if (ending && !s.ended) { s.ended = true; s.boss = { x: W / 2, y: -12, vx: 30, hp: BOSS_HP, cool: 2, flash: 0, ufo: lv2(), lz: 0, lzT: 0 }; s.msg = 'BOSS'; s.msgT = 2.5; (lv2() ? sfx.ufoBoss : sfx.ufo)(); }
         const bo = s.boss;
         if (bo) { // glider ner, patrullerar i sidled och skjuter riktade skott mot skeppet
-            if (bo.y < 40) bo.y += 20 * dt; else { bo.x += bo.vx * dt; if ((bo.x < 14 && bo.vx < 0) || (bo.x > W - 14 && bo.vx > 0)) bo.vx = -bo.vx; }
+            if (bo.y < 40) bo.y += 20 * dt; else if (!bo.lz) { bo.x += bo.vx * dt; if ((bo.x < 14 && bo.vx < 0) || (bo.x > W - 14 && bo.vx > 0)) bo.vx = -bo.vx; }
             bo.flash -= dt; bo.cool -= dt;
-            if (bo.cool <= 0 && bo.y >= 30) {
+            if (bo.ufo) { // UFO-bossen: laddar (siktlinje), skjuter sedan en laserstråle rakt ner; står still under tiden
+                if (!bo.lz && bo.cool <= 0 && bo.y >= 30) { bo.lz = 1; bo.lzT = 0.8; tone('sawtooth', 200, 1400, 0.8, 0.06); }
+                else if (bo.lz && (bo.lzT -= dt) <= 0) {
+                    if (bo.lz === 1) { bo.lz = 2; bo.lzT = 0.6; sfx.laser(); noise(0.5, 0.15); }
+                    else { bo.lz = 0; bo.cool = 1 + Math.random() * 1.2; }
+                }
+                if (bo.lz === 2 && s.inv <= 0 && Math.abs(s.x - bo.x) < 6 && s.y > bo.y) { die(); return; }
+            } else if (bo.cool <= 0 && bo.y >= 30) {
                 bo.cool = 1.1 + Math.random() * 0.5;
                 for (const cx of [bo.x - 9, bo.x + 9]) { const dx = s.x - cx, dy = s.y - (bo.y + 9), d = Math.hypot(dx, dy) || 1; s.ebul.push({ x: cx, y: bo.y + 9, vx: dx / d * 70, vy: dy / d * 70 }); }
                 tone('sawtooth', 600, 200, 0.12, 0.06);
@@ -682,7 +707,23 @@ window.startGame = function () {
             disc(g, x, Math.round(s.y) - 8, wide ? 3 : 2, C.white); // mynningsblixt
         }
         if (s.outro) drawHole(g, HOLE_X, HOLE_Y, tick, Math.min(1, s.outro.t / 1.2));
-        if (s.boss && !(s.boss.flash > 0 && tick % 2)) g.drawImage(BOSS, Math.round(s.boss.x) - 11, Math.round(s.boss.y) - 10);
+        const bo = s.boss;
+        if (bo && bo.lz) { // UFO-bossens laser: blinkande siktlinje medan den laddar, sedan bred stråle
+            const x = Math.round(bo.x), top = Math.round(bo.y) + 7;
+            if (bo.lz === 1) { if (tick % 4 < 2) { g.fillStyle = C.red; for (let y = top; y < H; y += 3) g.fillRect(x, y, 1, 2); } }
+            else {
+                g.fillStyle = tick % 2 ? C.red : C.purple; g.fillRect(x - 3, top, 7, H - top);
+                g.fillStyle = C.lred; g.fillRect(x - 2, top, 5, H - top);
+                g.fillStyle = C.white; g.fillRect(x - 1, top, 3, H - top);
+            }
+        }
+        if (bo && !(bo.flash > 0 && tick % 2)) {
+            if (bo.ufo) {
+                g.drawImage(BOSS_UFO, Math.round(bo.x) - 14, Math.round(bo.y) - 8);
+                const lit = Math.floor(tick / 4) % 6; // roterande lampor längs disken
+                [-11, -7, -3, 1, 5, 9].forEach((lx, i) => { g.fillStyle = i === lit ? C.yellow : i === (lit + 1) % 6 ? C.white : C.lgreen; g.fillRect(Math.round(bo.x) + lx, Math.round(bo.y) + 1, 2, 1); });
+            } else g.drawImage(BOSS, Math.round(bo.x) - 11, Math.round(bo.y) - 10);
+        }
         for (const e of s.ebul) { g.fillStyle = tick % 4 < 2 ? C.lred : C.yellow; g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 2, 2); }
         if (s.outro) { g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(s.outro.rot); g.scale(s.outro.sc, s.outro.sc); drawShip(g, 0, 0, tick); g.restore(); }
         else if (!s.dead) {

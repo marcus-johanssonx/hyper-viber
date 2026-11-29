@@ -10,6 +10,7 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 
 - **Steer:** arrow keys left/right, and up/down to move forward and back. The ship can never leave the screen. On touch screens, tap the left/right half of the screen.
 - **Shoot:** press space, or tap the screen.
+- **Smart bomb:** press Enter, or tap with two fingers. It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
 - Dodge asteroids, planets and satellites. The game speeds up the further you fly, up to a top speed.
 
 ### Scoring
@@ -18,7 +19,7 @@ You earn points for the distance you fly. Shooting things down gives bonus point
 
 | Target | Bonus |
 |--------|-------|
-| Small rock, satellite, small planet, flying saucer | +10 |
+| Small rock, satellite, small planet, flying saucer, alien, enemy UFO | +10 |
 | End boss | +100 |
 
 Your best score is saved in the browser as the high score.
@@ -45,6 +46,16 @@ Power-ups stack, so a yellow sun and a red sun together give big spread shots.
 4. **Black hole:** when the boss is destroyed, everything stops, a black hole opens and your ship is pulled into it.
 5. **Next level:** begins with the ship back at the start position.
 
+Odd levels (1, 3, 5 …) and even levels (2, 4, 6 …) are different worlds:
+
+| | Odd levels | Even levels |
+|---|---|---|
+| Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars |
+| Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors |
+| What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 |
+
+Aliens home in on your ship, enemy UFOs zigzag down, and meteors streak in diagonally; shots pass straight through meteors, so dodge them.
+
 ## Development
 
 Requires the .NET 11 SDK.
@@ -52,5 +63,7 @@ Requires the .NET 11 SDK.
 ```powershell
 dotnet watch
 ```
+
+To test a specific level, add `?level=N` to the address, for example `?level=2`.
 
 The whole game lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.

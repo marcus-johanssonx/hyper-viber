@@ -535,8 +535,8 @@ window.startGame = function () {
             if (s.boss && Math.abs(b.x - s.boss.x) < 11 && Math.abs(b.y - s.boss.y) < 10) { b.y = -99; hitBoss(b.big ? 2 : 1); if (!s.boss) break; continue; }
             for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && o.kind !== 'meteor' && Math.hypot(o.x - b.x, o.y - b.y) < o.r + (o.kind === 'satellite' ? 4 : 0) + (b.big ? 4 : 1)) {
                 b.y = -99; // skottet förbrukas mot alla hinder; satelliter, tefat, små stenar och (med stora skott) planeter går sönder
-                if (o.kind === 'satellite' || o.kind === 'ufo' || (o.kind === 'asteroid' && o.r <= SMALL_ROCK)) destroy(o);
-                else if ((o.kind === 'planet' || o.kind === 'alien' || o.kind === 'eufo') && (b.big || o.small)) { // stora skott biter på planeter; slutsträckans små planeter tål även vanliga skott
+                if (o.kind === 'satellite' || o.kind === 'ufo' || (o.kind === 'asteroid' && (o.r <= SMALL_ROCK || lv2()))) destroy(o);
+                else if ((o.kind === 'planet' || o.kind === 'alien' || o.kind === 'eufo') && (b.big || o.small || o.kind !== 'planet')) { // aliens och UFO:n tål även vanliga skott; stora skott biter på planeter; slutsträckans små planeter tål även vanliga skott
                     o.hp = (o.hp ?? Math.floor((o.r - 12) / 2) + 2) - 1; // radie 12–13: 2 skott ... 20–21: 6 skott
                     o.flash = 0.1;
                     if (o.hp > 0) { tone('square', 300, 150, 0.08, 0.1); break; }

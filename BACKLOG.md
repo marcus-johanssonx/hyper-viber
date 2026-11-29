@@ -4,7 +4,23 @@ Features to build and things to fix. Move an item to "Done" (with the date) when
 
 ## Features
 
-- [ ] **More differences between levels:** level 3 and later only repeat the two worlds. Ideas: higher start and top speed per level, denser obstacles, longer levels, a new world or boss for level 3.
+- [ ] **Level 3: The Bio-Mechanical Nebula** (a third world; worlds then cycle with `level % 3`, so level 4 is world 1 again and some tests need updating). Same C64 style, about 40 s plus slowdown, boss and black hole. Harder through patterns to learn, not more speed; every danger is telegraphed.
+  - *Look and sound:* dark purple nebula with dithered purple and green "veins" that pulse slowly; a low heartbeat that speeds up through the level; original organic sounds.
+  - *Flow:* entry with drifting spore pods (0–8 s) → drone formations and leeches (8–18 s) → event "The Eye" (~18 s) → tentacle vines and membrane walls (18–28 s), event "Nebula Pulse" (~25 s) → a hive and a nebula current (28–37 s) → slowdown with only spores and a few drones, louder heartbeat, the boss rises.
+  - *Enemies:* **Spore Pod** (1 hit, bursts into 4 slow spores), **Bio-Drone** (2 hits, small beetle craft that always flies in formation), **Leech** (1 hit, latches on and slows sideways movement until shaken off by steering left-right, or removed by the twin or a smart bomb; does not kill), **Jelly Sentinel** (3 hits, invulnerable while glowing, leaves a stinging trail), **Mimic** (2 hits, looks like a yellow sun but does not float in a wave, turns into a biting creature up close; at most twice per level).
+  - *Hazards:* **membrane walls** with one gap (cells can be shot open), **tentacle vines** that wiggle as a warning and then lash in from a side, **acid drops** (slow, in bursts, cannot be shot), **nebula current** that pushes the ship sideways for a few seconds (shown by streaks).
+  - *Formations:* V of 5 drones, a snake of 6 in a sine wave, a pincer from both sides, a ring of drones circling and protecting a hive.
+  - *Events:* **The Eye** (a giant eye opens in the background and follows the ship for 3 s, foreshadowing the boss), **Nebula Pulse** (darkness for 5 s; only a circle around the ship and the enemies' glowing eyes are visible), the **Mimic** sun, the **Hive** (spawns a swarm until it is shot).
+  - *Boss, The Void Queen:* the largest sprite (about 48×40): purple and green carapace, a crown of spikes, a glowing red and yellow central eye that follows the ship and pulses with the heartbeat, four segmented tentacles. 60 hits in total, a flash and a sound at each phase:
+    1. *Awakening* (100–66 %): two tentacles sweep diagonally after a shadow warning; the eye fires a fan of 3 spores. Shoot the eye.
+    2. *Defence* (66–33 %): the eye closes and is invulnerable while drones spawn in formation. Shoot off two tentacle tips (5 hits each) to open it again. A smart bomb does nothing to the closed eye.
+    3. *Rage* (below 33 %): faster; the eye fires a laser beam that sweeps across the screen after an aim line, while acid rain falls. Shoot the eye between sweeps.
+    - *Defeat:* the eye bursts, the veins go dark one by one and the Queen is pulled into the black hole before the ship.
+  - *Build in three steps, each reviewed with `game-reviewer` before merging:*
+    - [ ] World, background and enemies with formations
+    - [ ] Hazards and events
+    - [ ] The Void Queen
+- [ ] **More differences between levels:** after the three worlds, later levels only repeat them. Ideas: higher start and top speed per round, denser obstacles, longer levels.
 - [ ] **Keep the screen awake while playing:** use the Screen Wake Lock API so the phone screen does not turn off during a level.
 - [ ] **Continue on the level where you crashed:** after GAME OVER the game restarts on level 1 (or the `?level=N` start level), so a player who crashed on level 2 meets the level 1 boss next, which is confusing. Offer to continue on the level reached, for example "PRESS TO RETRY LEVEL 2", with the score reset or a penalty, and keep the high score fair.
 - [ ] **Level select in the settings:** start on any level already reached, instead of the `?level=N` test parameter.

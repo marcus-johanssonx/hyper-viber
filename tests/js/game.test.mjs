@@ -16,7 +16,7 @@ const powerup = (s, extra) => ({ kind: 'sun', x: s.x, y: s.y - 2, r: 3, vx: 0, p
 // Spel i gång utan slumpmässiga hinder eller power-ups, så att varje test styr själv
 function calm(opts) {
     const g = loadGame(opts).start();
-    Object.assign(g.s, { next: 1e9, sunNext: 1e9, redNext: 1e9, laserNext: 1e9, starNext: 1e9, ufoNext: 1e9, metNext: 1e9 });
+    Object.assign(g.s, { next: 1e9, sunNext: 1e9, redNext: 1e9, laserNext: 1e9, starNext: 1e9, ufoNext: 1e9, metNext: 1e9, mimicNext: 1e9 });
     return g;
 }
 // Skjut ett skott rakt upp mot bossen och vänta tills det träffat
@@ -472,6 +472,280 @@ describe('banor', () => {
         g.run(1.5);
         assert.equal(boss.lz, 0, 'lasern har skjutit klart');
         assert.equal(g.s.dead, false);
+    });
+});
+
+describe('tre världar', () => {
+    // Vilka hinder dyker upp på en bana; sträckan hålls vid 'at' så att banan inte tar slut
+    function kinds(level, at = 0, seconds = 20) {
+        const g = loadGame({ search: '?level=' + level, seed: 3 }).start().safe();
+        const seen = new Set();
+        g.run(seconds, () => { g.s.obs.forEach(o => seen.add(o.kind)); g.s.dist = g.s.lvStart + at; });
+        return seen;
+    }
+    const BIO = ['pod', 'drone', 'leech', 'jelly', 'mimic'];
+
+    test('världarna går runt: bana 4 är värld 1, bana 5 värld 2, bana 6 värld 3', () => {
+        for (const level of [1, 4, 7]) {
+            const seen = kinds(level, 0, 10);
+            assert.ok(seen.has('planet') && !seen.has('alien') && !BIO.some(k => seen.has(k)), `bana ${level}`);
+        }
+        for (const level of [2, 5]) {
+            const seen = kinds(level, 0, 10);
+            assert.ok(seen.has('alien') && !seen.has('planet') && !BIO.some(k => seen.has(k)), `bana ${level}`);
+        }
+        for (const level of [3, 6]) {
+            const seen = kinds(level, 0, 10);
+            assert.ok(seen.has('pod') && !seen.has('planet') && !seen.has('alien') && !seen.has('meteor') && !seen.has('asteroid'), `bana ${level}`);
+        }
+    });
+
+    test('värld 3 har alla fem nya fiender men varken stenar, planeter eller meteorer', () => {
+        const seen = kinds(3, 1500, 30);
+        for (const k of BIO) assert.ok(seen.has(k), k);
+        assert.ok(!['asteroid', 'planet', 'satellite', 'alien', 'eufo', 'meteor'].some(k => seen.has(k)));
+    });
+
+    test('värld 3 börjar med sporkapslar; drönare först senare i mängd', () => {
+        const early = kinds(3, 0, 10), mid = kinds(3, 1500, 10);
+        assert.ok(early.has('pod') && !early.has('leech') && !early.has('jelly'));
+        assert.ok(mid.has('leech') || mid.has('jelly'));
+    });
+
+    test('värld 3: slutet har bara sporer och drönare, insektsbossen kommer tills Void Queen finns', () => {
+        const g = loadGame({ search: '?level=3', seed: 3 }).start().safe();
+        g.s.dist = 3000;
+        g.run(0.05);
+        assert.equal(g.s.boss.ufo, false);
+        g.s.obs = [];
+        const seen = new Set();
+        g.run(10, () => { g.s.obs.forEach(o => seen.add(o.kind)); });
+        assert.deepEqual([...seen].filter(k => k !== 'sun').sort(), ['drone', 'pod', 'spore'].filter(k => seen.has(k)));
+        assert.ok(seen.has('pod') && seen.has('drone'));
+    });
+
+    test('bossen i bana 4 är insektsskeppet igen och bana 5 har UFO-bossen', () => {
+        for (const [level, ufo] of [[4, false], [5, true], [6, false]]) {
+            const g = calm({ search: '?level=' + level });
+            g.s.dist = 3000; g.run(0.05);
+            assert.equal(g.s.boss.ufo, ufo, `bana ${level}`);
+        }
+    });
+
+    test('efter bana 3 kommer bana 4 med värld 1 igen', () => {
+        const g = calm({ search: '?level=3' });
+        g.s.dist = 3000; g.run(0.05);
+        g.s.inv = 1e9; g.s.boss.hp = 1;
+        hitBoss(g);
+        g.run(10, () => !g.s.outro);
+        assert.equal(g.s.level, 4);
+        g.s.next = 0;
+        g.run(0.05);
+        assert.ok(!['pod', 'drone', 'leech', 'jelly'].includes(g.s.obs[0].kind));
+    });
+
+    test('hjärtslaget hörs bara i värld 3 och blir snabbare under banan', () => {
+        const beats = (level, at) => {
+            const g = calm({ search: '?level=' + level });
+            g.s.dist = at; g.s.lvStart = 0; g.tones.length = 0;
+            g.run(5, () => { g.s.dist = at; });
+            return g.tones.filter(t => t.type === 'triangle' && t.freq === 80).length;
+        };
+        assert.equal(beats(1, 0), 0);
+        assert.equal(beats(2, 0), 0);
+        const slow = beats(3, 0), fast = beats(3, 2900);
+        assert.ok(slow >= 3 && fast > slow + 2, `${slow} -> ${fast}`);
+    });
+});
+
+describe('värld 3: fiender', () => {
+    const level3 = () => { const g = calm({ search: '?level=3' }); g.s.inv = 0; return g; };
+    const at = (g, extra) => ({ x: g.s.x, y: g.s.y - 40, vx: 0, ...extra });
+    // Skjut tills fienden dör; ger antalet skott
+    function shotsToKill(g, o, max = 10) {
+        g.s.obs.push(o);
+        let n = 0;
+        while (!o.hit && n < max) { o.x = g.s.x; o.y = g.s.y - 30; if (o.x0 !== undefined) { o.x0 = g.s.x; o.phase = 0; } g.key(' '); n++; g.run(0.25); }
+        return n;
+    }
+
+    test('sporkapsel: 1 träff, 10 poäng och spricker i 4 sporer som dödar men inte ger poäng', () => {
+        const g = level3();
+        g.s.inv = 1e9;
+        const pod = shootAt(g, { kind: 'pod', ...at(g), r: 5, vy: -15, hp: 1 }, 0.2);
+        assert.ok(pod.hit);
+        assert.equal(g.s.bonus, 10);
+        const spores = g.s.obs.filter(o => o.kind === 'spore');
+        assert.equal(spores.length, 4);
+        assert.equal(new Set(spores.map(o => Math.sign(o.vx) + ',' + Math.sign(o.vy))).size, 4, 'åt fyra håll');
+        g.key('Enter');
+        assert.equal(g.s.bonus, 10, 'sporerna ger inga poäng');
+        g.s.inv = 0;
+        g.s.obs.push({ kind: 'spore', x: g.s.x, y: g.s.y - 2, r: 2, vx: 0, vy: 0, hp: 1 });
+        g.run(0.05);
+        assert.equal(g.s.dead, true);
+    });
+
+    test('sporer från en kapsel som skjuts på nära håll dödar inte direkt', () => {
+        const g = level3();
+        const pod = { kind: 'pod', x: g.s.x, y: g.s.y - 14, r: 5, vx: 0, vy: 0, hp: 1 };
+        g.s.obs.push(pod);
+        g.key(' '); g.run(0.05);
+        assert.ok(pod.hit);
+        g.key('ArrowLeft'); g.run(0.4);
+        assert.equal(g.s.dead, false, 'hann väja');
+    });
+
+    test('Bio-Drone tål 2 träffar, Jelly Sentinel 3 och Mimic 2; alla ger 10 poäng', () => {
+        const g = level3();
+        g.s.inv = 1e9;
+        assert.equal(shotsToKill(g, { kind: 'drone', ...at(g), r: 4, hp: 2 }), 2);
+        assert.equal(shotsToKill(g, { kind: 'jelly', ...at(g), x0: 80, r: 6, vy: 15, hp: 3, phase: 0, drip: 99 }), 3);
+        assert.equal(shotsToKill(g, { kind: 'mimic', ...at(g), r: 3, hp: 2, open: true }), 2);
+        assert.equal(g.s.bonus, 30);
+    });
+
+    test('Jelly Sentinel är osårbar medan den lyser, även för lasern', () => {
+        const g = level3();
+        g.s.inv = 1e9;
+        const lit = Math.PI; // sin(PI / 2) = 1: lyser
+        const j = { kind: 'jelly', ...at(g), x0: g.s.x, r: 6, vy: 0, hp: 3, phase: lit, drip: 99 };
+        g.s.obs.push(j);
+        g.key(' '); g.run(0.03); j.phase = lit; j.y = g.s.y - 30; g.run(0.2);
+        assert.equal(j.hp, 3);
+        assert.equal(g.s.shots.length, 0, 'skottet förbrukades');
+        g.s.laser = 5; g.run(0.25); j.phase = lit; j.x = g.s.x;
+        g.key(' '); g.run(1 / 60);
+        assert.ok(!j.hit);
+    });
+
+    test('Jelly Sentinel lämnar ett sticksspår som dödar och som skott går igenom', () => {
+        const g = level3();
+        g.s.inv = 1e9;
+        const j = { kind: 'jelly', x: 40, x0: 40, y: 20, r: 6, vx: 0, vy: 15, hp: 3, phase: 0, drip: 0 };
+        g.s.obs.push(j);
+        g.run(1);
+        const trail = g.s.obs.filter(o => o.kind === 'sting');
+        assert.ok(trail.length >= 5);
+        assert.ok(trail.every(t => t.y < j.y), 'spåret hamnar bakom (ovanför) maneten');
+        g.s.obs = [];
+        const sting = { kind: 'sting', x: g.s.x, y: g.s.y - 30, r: 1, vx: 0 };
+        shootAt(g, sting, 0.3);
+        assert.ok(!sting.hit && g.s.shots.length === 1 && g.s.shots[0].y < sting.y, 'skottet går igenom');
+        g.s.inv = 0;
+        g.s.obs = [{ kind: 'sting', x: g.s.x, y: g.s.y - 2, r: 1, vx: 0 }];
+        g.run(0.05);
+        assert.equal(g.s.dead, true);
+    });
+
+    test('Leech dödar inte: den suger fast och gör skeppet långsamt i sidled', () => {
+        const g = level3();
+        g.s.obs.push({ kind: 'leech', x: g.s.x, y: g.s.y - 2, r: 4, vx: 0, vy: 0, hp: 1 });
+        g.run(0.05);
+        assert.equal(g.s.dead, false);
+        assert.ok(g.s.leech);
+        assert.equal(g.s.msg, 'SHAKE!');
+        const x = g.s.x;
+        g.key('ArrowLeft'); g.run(0.5); g.key('ArrowLeft', 'keyup');
+        assert.ok(x - g.s.x < 15, `långsam: ${x - g.s.x}`);
+        assert.ok(g.s.leech, 'en riktning räcker inte');
+    });
+
+    test('Leech skakas loss genom att växla vänster och höger, och ger 10 poäng', () => {
+        const g = level3();
+        g.s.leech = { dir: 0, n: 0 };
+        for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowLeft']) { g.key(k); g.run(0.1); g.key(k, 'keyup'); }
+        assert.ok(g.s.leech, 'tre tryck räcker inte');
+        g.key('ArrowRight'); g.run(0.1); g.key('ArrowRight', 'keyup');
+        assert.equal(g.s.leech, null);
+        assert.equal(g.s.bonus, 10);
+        const x = g.s.x;
+        g.key('ArrowLeft'); g.run(0.5);
+        assert.ok(x - g.s.x > 30, 'full fart igen');
+    });
+
+    test('Leech tas av tvillingen eller en smart bomb, och kan skjutas med 1 träff', () => {
+        const g = level3();
+        g.s.leech = { dir: 0, n: 0 };
+        g.s.twin = 10; g.run(0.05);
+        assert.equal(g.s.leech, null, 'tvillingen');
+        g.s.twin = 0; g.s.leech = { dir: 0, n: 0 };
+        g.key('Enter');
+        assert.equal(g.s.leech, null, 'smart bomb');
+        g.s.inv = 1e9;
+        assert.equal(shotsToKill(g, { kind: 'leech', ...at(g), r: 4, vy: 10, hp: 1 }), 1);
+    });
+
+    test('Mimic ser ut som en sol men svävar inte, förvandlas nära skeppet och plockas inte upp', () => {
+        const g = level3();
+        g.s.mimicNext = 0.01;
+        g.run(0.05);
+        const m = g.s.obs.find(o => o.kind === 'mimic');
+        assert.ok(m);
+        const x = m.x;
+        g.s.x = x < 80 ? 150 : 10; // långt bort
+        g.run(0.5);
+        assert.equal(m.x, x, 'ingen sinusbana');
+        assert.ok(!m.open);
+        g.s.x = x; g.s.y = m.y + 45;
+        g.run(0.3, () => m.open);
+        assert.ok(m.open, 'förvandlad');
+        g.run(2, () => g.s.dead);
+        assert.equal(g.s.dead, true, 'biter i stället för att ge power-up');
+        assert.ok(!(g.s.big > 0));
+    });
+
+    test('Mimic i solform plockas inte upp som en sol', () => {
+        const g = level3();
+        g.s.obs.push({ kind: 'mimic', x: g.s.x, y: g.s.y - 2, r: 3, vx: 0, hp: 2 });
+        g.run(0.05);
+        assert.equal(g.s.dead, true);
+        assert.ok(!(g.s.big > 0));
+    });
+
+    test('högst två Mimic per bana', () => {
+        const g = loadGame({ search: '?level=3', seed: 5 }).start().safe();
+        Object.assign(g.s, { next: 1e9 });
+        let n = 0;
+        g.run(60, () => { for (const o of g.s.obs) if (o.kind === 'mimic' && !o.counted) { o.counted = true; n++; } g.s.dist = g.s.lvStart + 1000; });
+        assert.equal(n, 2);
+    });
+});
+
+describe('värld 3: formationer', () => {
+    test('V med 5 drönare, spetsen först', () => {
+        const g = loadGame();
+        const v = g.win.formation(0);
+        assert.equal(v.length, 5);
+        assert.ok(v.every(d => d.kind === 'drone' && d.hp === 2));
+        const tip = v[0];
+        assert.ok(v.slice(1).every(d => d.y < tip.y), 'spetsen längst ner');
+        assert.deepEqual([...v.map(d => d.x - tip.x)].sort((a, b) => a - b), [-24, -12, 0, 12, 24]);
+    });
+
+    test('orm med 6 drönare som följer en sinusvåg', () => {
+        const g = calm({ search: '?level=3' });
+        g.s.inv = 1e9;
+        const snake = [...g.win.formation(1)];
+        assert.equal(snake.length, 6);
+        snake.forEach(d => { d.y += 60; });
+        g.s.obs.push(...snake);
+        g.run(0.5);
+        const xs = snake.map(d => Math.round(d.x));
+        assert.ok(new Set(xs).size > 3, `olika x längs vågen: ${xs}`);
+        assert.ok(snake.every(d => Math.abs(d.x - d.x0) <= 25));
+    });
+
+    test('tång: 3 drönare från varje sida som möts nära mitten', () => {
+        const g = calm({ search: '?level=3' });
+        g.s.inv = 1e9;
+        const p = [...g.win.formation(2)];
+        assert.equal(p.length, 6);
+        assert.equal(p.filter(d => d.x < 0).length, 3);
+        assert.equal(p.filter(d => d.x > 160).length, 3);
+        g.s.obs.push(...p);
+        g.run(3);
+        assert.ok(p.every(d => d.x > 40 && d.x < 120), `nära mitten: ${p.map(d => Math.round(d.x))}`);
     });
 });
 

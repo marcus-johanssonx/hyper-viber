@@ -31,6 +31,8 @@ You earn points for the distance you fly. Shooting things down gives bonus point
 | Target | Bonus |
 |--------|-------|
 | Small rock, satellite, small planet, flying saucer, alien, enemy UFO | +10 |
+| Spore pod, bio-drone, leech (also when shaken off), jelly sentinel, mimic | +10 |
+| Spores, stinging trail | 0 |
 | End boss | +100 |
 
 The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score makes the list, you enter a name of up to 3 characters.
@@ -57,17 +59,27 @@ Power-ups stack, so a yellow sun and a red sun together give big spread shots.
 4. **Black hole:** when the boss is destroyed, everything stops, a black hole opens and your ship is pulled into it.
 5. **Next level:** begins with the ship back at the start position.
 
-Odd levels (1, 3, 5 …) and even levels (2, 4, 6 …) are different worlds:
+There are three worlds, and they repeat: levels 1, 4, 7 … are world 1, levels 2, 5, 8 … world 2, and levels 3, 6, 9 … world 3, the Bio-Mechanical Nebula.
 
-| | Odd levels | Even levels |
-|---|---|---|
-| Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars |
-| Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors |
-| What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 |
-| End of the level | Small rocks, small planets (normal shots break them in two hits) and satellites | Small rocks and aliens |
-| End boss | Large insect-like warship, nose down, announced by a brass fanfare: purple armour plates, curved jaws, swept wings with blinking green lights and a pulsing red core. The cyan cannon pods on its wing tips fire aimed shots at you, and it can be hit anywhere across its wings | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line |
+| | World 1 | World 2 | World 3: Bio-Mechanical Nebula |
+|---|---|---|---|
+| Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars | Dark purple nebula with purple and green veins that pulse slowly, and a low heartbeat that speeds up through the level |
+| Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors | Spore pods first, then bio-drone formations, leeches, jelly sentinels and up to two mimics |
+| What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 | Everything except the stinging trail (see the enemy table below) |
+| End of the level | Small rocks, small planets (normal shots break them in two hits) and satellites | Small rocks and aliens | Spore pods and a few drones; the heartbeat gets louder |
+| End boss | Large insect-like warship, nose down, announced by a brass fanfare: purple armour plates, curved jaws, swept wings with blinking green lights and a pulsing red core. The cyan cannon pods on its wing tips fire aimed shots at you, and it can be hit anywhere across its wings | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line | For now the insect-like warship from world 1 (the Void Queen is planned) |
 
 Aliens home in on your ship, enemy UFOs zigzag down, and meteors streak in diagonally; shots pass straight through meteors, so dodge them.
+
+World 3 enemies:
+
+| Enemy | Hits | Behaviour |
+|---|---|---|
+| Spore pod | 1 | Drifts down slowly and bursts into 4 slow spores when shot. The spores are harmless for a moment, then deadly; they can be shot (no bonus). |
+| Bio-drone | 2 | Small beetle craft that always flies in formation: a V of 5, a snake of 6 in a sine wave, or a pincer of 3 from each side that closes in on the middle |
+| Leech | 1 | Homes in on your ship. It does not kill: it latches on ("SHAKE!") and slows your sideways movement until you shake it off by steering left and right, or the twin ship or a smart bomb removes it |
+| Jelly sentinel | 3 | Sways down and leaves a deadly stinging trail that shots pass through. Invulnerable (also to the laser) while it glows white |
+| Mimic | 2 | Looks like a yellow sun, but goes straight down instead of floating in a wave. Close to your ship it turns into a biting creature that chases you. At most two per level; flying into it kills you |
 
 ## Development
 
@@ -79,7 +91,7 @@ Requires the .NET 11 SDK.
 dotnet watch
 ```
 
-To test a specific level, add `?level=N` to the address, for example `?level=2`.
+To test a specific level, add `?level=N` to the address, for example `?level=3` for world 3.
 
 ### Architecture
 

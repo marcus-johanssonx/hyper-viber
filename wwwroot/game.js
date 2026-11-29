@@ -258,7 +258,7 @@ function drawSun(g, o, tick) { // ditherat glödsken, skuggad kärna, roterande 
     }
 }
 
-const TWIN_DX = 16;
+const TWIN_DX = 16, MAX_SPEED = 150;
 function drawStar(g, o, tick) { // polstjärna: stor ljus fyruddig stjärna med blinkande strålar
     const x = Math.round(o.x), y = Math.round(o.y), L = 6 + (tick >> 2) % 2;
     g.fillStyle = C.lblue; for (let i = -L; i <= L; i++) { g.fillRect(x + i, y, 1, 1); g.fillRect(x, y + i, 1, 1); }
@@ -433,7 +433,7 @@ window.startGame = function () {
             if (!o.hit && o.kind !== 'sun' && o.y < s.y && xs().some(sx => Math.abs(o.x - sx) < o.r + (o.kind === 'satellite' ? 6 : 2))) destroy(o);
         }
         s.obs = s.obs.filter(o => !o.hit);
-        s.speed = 50 + s.dist / 40; // farten ökar med sträckan
+        s.speed = Math.min(MAX_SPEED, 50 + s.dist / 40); // farten ökar med sträckan, upp till en gräns
         const before = s.dist;
         s.dist += s.speed * dt;
         if (Math.floor(s.dist / 500) > Math.floor(before / 500)) sfx.milestone();

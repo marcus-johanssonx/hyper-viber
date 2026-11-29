@@ -418,7 +418,7 @@ window.startGame = function () {
     try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
 
     const START_LEVEL = Math.max(1, parseInt(new URLSearchParams(location.search).get('level')) || 1); // test: ?level=2 börjar på bana 2
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, bombs: START_LEVEL > 1 ? 1 : 0, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null }; sfx.start(); }
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, bombs: 3, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;
@@ -447,11 +447,11 @@ window.startGame = function () {
         o.sc = Math.min(1, d / 40); o.rot += dt * (2 + (1 - o.sc) * 10);
         if (d < 1 || o.t > 9) { // nästa bana
             s.outro = null; s.obs = []; s.x = W / 2; s.y = H - 24;
-            s.level++; s.lvStart = s.dist; s.ended = false; s.bombs = 1; s.metNext = 3; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start();
+            s.level++; s.lvStart = s.dist; s.ended = false; s.metNext = 3; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start();
         }
     }
     const lv2 = () => s.level % 2 === 0; // jämna banor är rymd av bana 2-typ
-    function bomb() { // smart bomb: spränger allt på skärmen (bossen tar 10 i skada), en per bana från bana 2
+    function bomb() { // smart bomb: spränger allt på skärmen (bossen tar 10 i skada), 3 per spel
         if (s.dead || s.outro || s.bombs <= 0) return;
         s.bombs--; s.flashT = 0.35;
         for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && o.y > -10 && o.y < H + 10) destroy(o);
@@ -712,7 +712,7 @@ window.startGame = function () {
         }
         if (s.flashT > 0) { g.fillStyle = tick % 2 ? C.white : C.yellow; g.fillRect(0, 0, W, H); }
         drawHud();
-        if (s.bombs > 0 && !s.dead) { disc(g, W - 7, 17, 2, C.grey); g.fillStyle = C.lgrey; g.fillRect(W - 8, 16, 1, 1); g.fillStyle = tick % 8 < 4 ? C.yellow : C.orange; g.fillRect(W - 5, 14, 1, 1); g.fillStyle = C.lgrey; g.fillRect(W - 6, 15, 1, 1); }
+        if (!s.dead) for (let k = 0; k < s.bombs; k++) { const bx = W - 7 - k * 7; disc(g, bx, 17, 2, C.grey); g.fillStyle = C.lgrey; g.fillRect(bx - 1, 16, 1, 1); g.fillStyle = tick % 8 < 4 ? C.yellow : C.orange; g.fillRect(bx + 2, 14, 1, 1); g.fillStyle = C.lgrey; g.fillRect(bx + 1, 15, 1, 1); } // en ikon per kvarvarande smart bomb
         if (s.boss && !s.dead) { g.fillStyle = C.dgrey; g.fillRect(30, 22, 100, 2); g.fillStyle = C.red; g.fillRect(30, 22, Math.ceil(100 * s.boss.hp / BOSS_HP), 2); }
         if (s.msgT > 0 && !s.dead && tick % 30 < 22) text(g, s.msg, W / 2, 70, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { align: 'center', shadow: C.black });
         if (s.dead) {

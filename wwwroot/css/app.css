@@ -1,6 +1,6 @@
 /* C64-look: blå ram, uppskalad pixelcanvas som fyller skärmen */
 html, body { height: 100%; margin: 0; background: #352879; overflow: hidden; touch-action: none; }
-#app { height: 100%; display: flex; align-items: center; justify-content: center; }
+#app { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #game { width: min(100vw, 80vh); aspect-ratio: 160 / 200; image-rendering: pixelated; background: #000; outline: none; }
 
 .loading { color: #7869c4; font: bold 16px monospace; letter-spacing: 2px; }
@@ -11,3 +11,18 @@ html, body { height: 100%; margin: 0; background: #352879; overflow: hidden; tou
 }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 12px; top: 8px; }
 #blazor-error-ui a { color: #bfce72; }
+
+/* Pekskärmsknappar under spelytan, bara på enheter med finger som pekdon */
+#pad { display: none; width: min(100vw, 80vh); justify-content: space-between; align-items: center; padding: 12px 16px; box-sizing: border-box; flex: 1; max-height: 220px; }
+@media (pointer: coarse) { #pad { display: flex; } }
+#pad button {
+    font: bold 18px monospace; color: #fff; background: #6c5eb5; border: 3px solid #a59bff; border-radius: 10px;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+#pad button.on { background: #a59bff; color: #352879; }
+#pad .dpad { display: grid; grid-template: repeat(3, 56px) / repeat(3, 56px); gap: 4px; }
+#pad .up { grid-area: 1 / 2; } #pad .left { grid-area: 2 / 1; } #pad .right { grid-area: 2 / 3; } #pad .down { grid-area: 3 / 2; }
+#pad .act { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#pad .fire { width: 88px; height: 88px; border-radius: 50%; background: #883932; border-color: #b86962; }
+#pad .fire.on { background: #b86962; color: #fff; }
+#pad .bomb { width: 72px; height: 40px; font-size: 14px; }

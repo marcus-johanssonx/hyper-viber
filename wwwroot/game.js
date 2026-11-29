@@ -512,35 +512,38 @@ window.startGame = function () {
         setDir();
     });
     addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; if (e.key === 'ArrowUp') keys.u = false; if (e.key === 'ArrowDown') keys.d = false; setDir(); });
-    // Pek/mus: dra var som helst så följer skeppet fingrets rörelse (relativt, så fingret inte skymmer skeppet).
-    // Medan fingret ligger kvar skjuter skeppet automatiskt. Bombikonerna uppe till höger är en knapp.
-    const DRAG = 1.3; // skeppet rör sig lite mer än fingret
-    let drag = null; // { id, x, y } senaste position i canvaspixlar
+    // Pekskärm: knapparna under spelytan styr som piltangenterna; FIRE skjuter automatiskt så länge den hålls in
+    let fireHeld = false;
     const toCanvas = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; };
-    const onBombButton = p => p.y < 24 && p.x > W - 7 - Math.max(1, s.bombs) * 7;
-    cv.addEventListener('pointerdown', e => {
+    cv.addEventListener('pointerdown', e => { // tryck på spelytan: starta, börja om, eller bombikonerna uppe till höger
         unlock();
         if (mode === 'title') { start(); return; }
         if (s.dead) { if (performance.now() - s.deadAt > 600) reset(); return; }
         const p = toCanvas(e);
-        if (s.bombs > 0 && onBombButton(p)) { bomb(); return; }
-        if (drag) return; // ett finger styr åt gången
-        drag = { id: e.pointerId, ...p }; cv.setPointerCapture(e.pointerId);
+        if (p.y < 24 && p.x > W - 7 - Math.max(1, s.bombs) * 7) bomb();
     });
-    cv.addEventListener('pointermove', e => {
-        if (!drag || e.pointerId !== drag.id) return;
-        const p = toCanvas(e);
-        if (!s.dead && !s.outro) { s.x += (p.x - drag.x) * DRAG; s.y += (p.y - drag.y) * DRAG; } // gränserna läggs på i update()
-        drag.x = p.x; drag.y = p.y;
-    });
-    for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (drag && e.pointerId === drag.id) drag = null; });
+    for (const btn of document.querySelectorAll('#pad [data-k]')) {
+        const k = btn.dataset.k;
+        const press = on => {
+            btn.classList.toggle('on', on);
+            if (k === 'fire') fireHeld = on; else if (k !== 'bomb') { keys[k] = on; setDir(); }
+        };
+        btn.addEventListener('pointerdown', e => {
+            e.preventDefault(); unlock(); try { btn.setPointerCapture(e.pointerId); } catch { }
+            if (mode === 'title') { start(); return; }
+            if (s.dead) { if (performance.now() - s.deadAt > 600) reset(); return; }
+            if (k === 'bomb') bomb(); else press(true);
+        });
+        for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, () => press(false));
+        btn.addEventListener('contextmenu', e => e.preventDefault()); // långt tryck ska inte öppna menyn
+    }
 
     function update(dt) {
         for (const d of s.debris) { d.x += d.vx * dt; d.y += (d.vy + s.speed * 0.6) * dt; d.rot += d.spin * dt; d.life -= dt; }
         s.debris = s.debris.filter(d => d.life > 0);
         if (s.dead) return;
         if (s.outro) { outro(dt); return; }
-        if (drag) fire(); // automatisk eld medan fingret ligger kvar (fire() har egen nedkylning)
+        if (fireHeld) fire(); // automatisk eld medan FIRE hålls in (fire() har egen nedkylning)
         s.cool -= dt; s.big -= dt; s.inv -= dt;
         s.ufoNext -= dt;
         if (s.ufoNext <= 0) { // tefatet korsar skärmen upptill och försvinner om det inte skjuts ner

@@ -5,6 +5,20 @@
 
 <canvas id="game" tabindex="0" aria-label="Hyper-Viber: tryck eller använd piltangenterna och mellanslag"></canvas>
 
+@* Knappar för pekskärm (visas bara på enheter med finger som pekdon) *@
+<div id="pad">
+    <div class="dpad">
+        <button data-k="u" class="up" aria-label="Framåt">▲</button>
+        <button data-k="l" class="left" aria-label="Vänster">◀</button>
+        <button data-k="r" class="right" aria-label="Höger">▶</button>
+        <button data-k="d" class="down" aria-label="Bakåt">▼</button>
+    </div>
+    <div class="act">
+        <button data-k="bomb" class="bomb">BOMB</button>
+        <button data-k="fire" class="fire">FIRE</button>
+    </div>
+</div>
+
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

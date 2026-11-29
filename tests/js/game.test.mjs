@@ -330,13 +330,16 @@ describe('skjuta sönder hinder', () => {
 });
 
 describe('banor', () => {
-    test('farten ökar med sträckan: 50 + sträcka/40', () => {
+    test('farten ökar med sträckan (50 + sträcka/40) och stannar vid taket 110 innan banan tar slut', () => {
         const g = calm();
         g.run(0.1);
         assert.ok(g.s.speed < 60);
         g.s.dist = 2000;
         g.run(1 / 60);
         assert.ok(Math.abs(g.s.speed - 100) < 1);
+        g.s.dist = 2900;
+        g.run(1 / 60);
+        assert.equal(g.s.speed, 110);
     });
 
     test('bana 1 har planeter och satelliter men inga aliens', () => {

@@ -320,7 +320,7 @@ function drawSun(g, o, tick) { // ditherat glödsken, skuggad kärna, roterande 
     }
 }
 
-const TWIN_DX = 16, MAX_SPEED = 150;
+const TWIN_DX = 16, MAX_SPEED = 110; // nås vid sträcka 2400, alltså den sista femtedelen av en bana
 const LEVEL_LEN = 3000, END_SPEED = 35, BOSS_HP = 40; // banans längd, fart på slutsträckan, bossens träffar (stora skott räknas dubbelt)
 const BOSS_PARTS = [[C.purple, 3, 3], [C.purple, 2, 2], [C.red, 3, 2], [C.red, 2, 2], [C.yellow, 2, 2], [C.white, 1, 1], [C.grey, 2, 3], [C.lgrey, 1, 2], [C.purple, 2, 1], [C.red, 1, 1]];
 function drawStar(g, o, tick) { // polstjärna: stor ljus fyruddig stjärna med blinkande strålar

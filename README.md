@@ -12,7 +12,7 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 - **Touch buttons:** shown on touch screens. They hide as soon as you use the keyboard, and come back when you touch the screen.
 - **Shoot:** press space. On touch screens, hold the FIRE button for automatic fire.
 - **Smart bomb:** press Enter, or tap the BOMB button (or the bomb icons in the top right). It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
-- Dodge asteroids, planets and satellites. The game speeds up the further you fly, up to a top speed.
+- Dodge the obstacles, which depend on the level (see Levels). The game speeds up the further you fly, up to a top speed.
 
 ### Settings
 
@@ -52,8 +52,8 @@ Power-ups stack, so a yellow sun and a red sun together give big spread shots.
 ### Levels
 
 1. **The level:** fly a set distance (about 40 seconds) while the speed increases.
-2. **End of the level:** the ship slows down and only small obstacles appear: small rocks, small planets (normal shots break them in two hits) and satellites. Power-ups keep coming.
-3. **End boss:** an enemy ship twice your size glides in, patrols from side to side and fires aimed shots at you. It takes 40 hits (big shots count double, laser hits count four times). A red bar shows its health.
+2. **End of the level:** the ship slows down and only small obstacles appear. Power-ups keep coming.
+3. **End boss:** glides in and patrols from side to side. It takes 40 hits (big shots count double, laser hits count four times, a smart bomb counts ten). A red bar shows its health.
 4. **Black hole:** when the boss is destroyed, everything stops, a black hole opens and your ship is pulled into it.
 5. **Next level:** begins with the ship back at the start position.
 
@@ -64,6 +64,8 @@ Odd levels (1, 3, 5 …) and even levels (2, 4, 6 …) are different worlds:
 | Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars |
 | Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors |
 | What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 |
+| End of the level | Small rocks, small planets (normal shots break them in two hits) and satellites | Small rocks and aliens |
+| End boss | Claw-shaped enemy ship, twice your size, that fires aimed shots at you | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line |
 
 Aliens home in on your ship, enemy UFOs zigzag down, and meteors streak in diagonally; shots pass straight through meteors, so dodge them.
 
@@ -77,7 +79,30 @@ dotnet watch
 
 To test a specific level, add `?level=N` to the address, for example `?level=2`.
 
-The game itself (graphics, sound and game logic) lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. The high score list is Blazor: `Services/HighscoreService.cs` stores the top 10 in localStorage, and `Components/HighscoreList.razor` shows the list and the name entry. The settings work the same way: `Services/SettingsService.cs` stores them and passes them to the game, and `Components/SettingsPanel.razor` is the settings panel. The game calls back into C# (`OnPlay`, `OnGameOver`) through a `DotNetObjectReference`. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) runs the tests, then builds and publishes to GitHub Pages. If a test fails, nothing is published.
+### Architecture
+
+The game itself (graphics, sound and real-time game logic) is plain JavaScript in `wwwroot/game.js`, because the canvas and game loop belong there. Everything around it is Blazor WebAssembly:
+
+| File | Role |
+|------|------|
+| `wwwroot/index.html` | Host page: loads `game.js`, then Blazor, and registers the service worker |
+| `Program.cs` | Starts Blazor and registers `HighscoreService` and `SettingsService` for dependency injection |
+| `App.razor`, `Layout/MainLayout.razor` | Router and a layout without menus; `Pages/NotFound.razor` handles unknown addresses |
+| `Pages/Home.razor` | The only page: canvas, touch buttons, high score list and settings. Keeps the page state (start screen, playing, game over) |
+| `Components/HighscoreList.razor` | Top 10 list and name entry, shown over the canvas |
+| `Components/SettingsPanel.razor` | Settings panel; every change is saved right away |
+| `Services/HighscoreService.cs` | Stores the top 10 in localStorage (moves an old single record into the list) |
+| `Services/SettingsService.cs` | Stores the settings in localStorage and passes them to the game |
+| `wwwroot/css/app.css` | Layout of the canvas, touch buttons and the panels over the game |
+
+JS interop goes both ways:
+
+- **C# to JavaScript:** `Home.razor` calls `startGame(dotnetRef, best)` once after the first render, and `SettingsService` calls `applySettings` whenever the settings change. The services read and write localStorage through `IJSRuntime`.
+- **JavaScript to C#:** the game calls `OnPlay`, `OnGameOver(score, level)` and `OnOpenSettings` on `Home.razor` through the `DotNetObjectReference`.
+
+The app is a PWA: `manifest.webmanifest` and the service worker make it installable and playable offline. The service worker only caches files in published Release builds (`service-worker.published.js`); during development it does nothing.
+
+On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) runs the tests, then builds and publishes to GitHub Pages. If a test fails, nothing is published.
 
 ### Tests
 

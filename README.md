@@ -8,9 +8,9 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 
 ## How to play
 
-- **Steer:** arrow keys left/right, and up/down to move forward and back. The ship can never leave the screen. On touch screens, tap the left/right half of the screen.
-- **Shoot:** press space, or tap the screen.
-- **Smart bomb:** press Enter, or tap with two fingers. It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
+- **Steer:** arrow keys left/right, and up/down to move forward and back. The ship can never leave the screen. On touch screens, put a finger anywhere and drag: the ship follows your finger's movement in every direction.
+- **Shoot:** press space. On touch screens, the ship fires automatically while your finger is on the screen.
+- **Smart bomb:** press Enter, or tap the bomb icons in the top right. It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
 - Dodge asteroids, planets and satellites. The game speeds up the further you fly, up to a top speed.
 
 ### Scoring

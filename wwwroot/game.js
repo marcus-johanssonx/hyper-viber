@@ -471,13 +471,15 @@ window.startGame = function () {
     const lv2 = () => s.level % 2 === 0; // jämna banor är rymd av bana 2-typ
     function bomb() { // smart bomb: spränger allt på skärmen (bossen tar 10 i skada), 3 per spel
         if (s.dead || s.outro || s.bombs <= 0) return;
-        s.bombs--; s.flashT = 0.35;
+        s.bombs--; s.flashT = 0.35; buzz([80, 40, 160]);
         for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && o.y > -10 && o.y < H + 10) destroy(o);
         s.ebul = [];
         if (s.boss) hitBoss(10);
         noise(1.2, 0.4); tone('sawtooth', 200, 30, 1, 0.12); tone('square', 1200, 100, 0.5, 0.08);
     }
+    const buzz = pattern => { try { navigator.vibrate?.(pattern); } catch { } }; // vibration (Android; iPhone saknar stöd)
     function die() {
+        buzz(300);
         s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
         if (newBest) { best = score(); try { localStorage.setItem('lab.highscore', best); } catch { } } sfx.crash();
     }
@@ -485,7 +487,7 @@ window.startGame = function () {
         const b = s.boss; b.hp -= dmg; b.flash = 0.08;
         if (b.hp > 0) { tone('square', 220, 110, 0.06, 0.08); return; }
         breakApart(b, s.debris, BOSS_PARTS); breakApart(b, s.debris, BOSS_PARTS); sfx.ufoDown(); noise(1, 0.3);
-        s.bonus += 100; s.boss = null; s.ebul = []; s.shots = []; s.beam = 0; s.twin = 0;
+        buzz([60, 30, 60, 30, 200]); s.bonus += 100; s.boss = null; s.ebul = []; s.shots = []; s.beam = 0; s.twin = 0;
         s.msg = 'LEVEL ' + s.level + ' CLEAR'; s.msgT = 2.5; s.outro = { t: 0, rot: 0, sc: 1 }; // farten stannar och skeppet sugs in i ett svart hål
     }
     const xs = () => s.twin > 0 ? [s.x, s.x + TWIN_DX] : [s.x]; // tvillingskeppet flyger till höger om originalet
@@ -510,23 +512,35 @@ window.startGame = function () {
         setDir();
     });
     addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; if (e.key === 'ArrowUp') keys.u = false; if (e.key === 'ArrowDown') keys.d = false; setDir(); });
-    const touch = e => { // vänster/höger halva av canvasen
-        const b = cv.getBoundingClientRect();
-        dir = (e.clientX - b.left) < b.width / 2 ? -1 : 1;
-    };
-    const fingers = new Set();
-    cv.addEventListener('pointerdown', e => { fingers.add(e.pointerId); if (fingers.size >= 2 && mode === 'play') { bomb(); return; } }); // två fingrar = smart bomb
-    for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => fingers.delete(e.pointerId));
-    cv.addEventListener('pointerdown', e => { if (fingers.size >= 2) return; unlock(); if (mode === 'title') { start(); return; } if (s.dead && performance.now() - s.deadAt > 600) { reset(); return; } touch(e); fire(); cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') touch(e); });
-    cv.addEventListener('pointerup', setDir);
-    cv.addEventListener('pointercancel', () => { dir = 0; });
+    // Pek/mus: dra var som helst så följer skeppet fingrets rörelse (relativt, så fingret inte skymmer skeppet).
+    // Medan fingret ligger kvar skjuter skeppet automatiskt. Bombikonerna uppe till höger är en knapp.
+    const DRAG = 1.3; // skeppet rör sig lite mer än fingret
+    let drag = null; // { id, x, y } senaste position i canvaspixlar
+    const toCanvas = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; };
+    const onBombButton = p => p.y < 24 && p.x > W - 7 - Math.max(1, s.bombs) * 7;
+    cv.addEventListener('pointerdown', e => {
+        unlock();
+        if (mode === 'title') { start(); return; }
+        if (s.dead) { if (performance.now() - s.deadAt > 600) reset(); return; }
+        const p = toCanvas(e);
+        if (s.bombs > 0 && onBombButton(p)) { bomb(); return; }
+        if (drag) return; // ett finger styr åt gången
+        drag = { id: e.pointerId, ...p }; cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const p = toCanvas(e);
+        if (!s.dead && !s.outro) { s.x += (p.x - drag.x) * DRAG; s.y += (p.y - drag.y) * DRAG; } // gränserna läggs på i update()
+        drag.x = p.x; drag.y = p.y;
+    });
+    for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (drag && e.pointerId === drag.id) drag = null; });
 
     function update(dt) {
         for (const d of s.debris) { d.x += d.vx * dt; d.y += (d.vy + s.speed * 0.6) * dt; d.rot += d.spin * dt; d.life -= dt; }
         s.debris = s.debris.filter(d => d.life > 0);
         if (s.dead) return;
         if (s.outro) { outro(dt); return; }
+        if (drag) fire(); // automatisk eld medan fingret ligger kvar (fire() har egen nedkylning)
         s.cool -= dt; s.big -= dt; s.inv -= dt;
         s.ufoNext -= dt;
         if (s.ufoNext <= 0) { // tefatet korsar skärmen upptill och försvinner om det inte skjuts ner

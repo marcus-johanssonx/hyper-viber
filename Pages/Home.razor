@@ -1,9 +1,18 @@
 ﻿@page "/"
+@implements IDisposable
 @inject IJSRuntime JS
+@inject HighscoreService Highscores
 
 <PageTitle>Hyper-Viber</PageTitle>
 
-<canvas id="game" tabindex="0" aria-label="Hyper-Viber: tryck eller använd piltangenterna och mellanslag"></canvas>
+<div class="stage">
+    <canvas id="game" tabindex="0" aria-label="Hyper-Viber: tryck eller använd piltangenterna och mellanslag"></canvas>
+    @if (mode != Mode.Play)
+    {
+        <HighscoreList Entries="entries" Highlight="highlight" OnTitle="mode == Mode.Title"
+                       NameEntry="pending is not null" OnName="SaveName" />
+    }
+</div>
 
 @* Knappar för pekskärm (visas bara på enheter med finger som pekdon) *@
 <div id="pad">
@@ -20,8 +29,50 @@
 </div>
 
 @code {
+    enum Mode { Title, Play, Over }
+
+    Mode mode = Mode.Title;
+    IReadOnlyList<HighscoreEntry> entries = [];
+    int highlight = -1;
+    (int Score, int Level)? pending; // placering som väntar på namn
+    DotNetObjectReference<Home>? self;
+
+    protected override async Task OnInitializedAsync() => entries = await Highscores.GetAsync();
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await JS.InvokeVoidAsync("startGame");
+        if (!firstRender) return;
+        self = DotNetObjectReference.Create(this);
+        entries = await Highscores.GetAsync(); // första renderingen kan komma innan OnInitializedAsync är klar
+        var best = entries.Count > 0 ? entries[0].Score : 0;
+        try { await JS.InvokeVoidAsync("startGame", self, best); }
+        catch (JSException ex) { Console.Error.WriteLine($"Spelet kunde inte starta: {ex.Message}"); }
     }
+
+    // Anropas från game.js när ett nytt spel börjar
+    [JSInvokable]
+    public void OnPlay()
+    {
+        mode = Mode.Play; pending = null; highlight = -1;
+        StateHasChanged();
+    }
+
+    // Anropas från game.js när skeppet kraschar
+    [JSInvokable]
+    public async Task OnGameOver(int score, int level)
+    {
+        mode = Mode.Over; highlight = -1;
+        pending = await Highscores.QualifiesAsync(score) ? (score, level) : null;
+        StateHasChanged();
+    }
+
+    async Task SaveName(string name)
+    {
+        if (pending is not { } p) return;
+        highlight = await Highscores.AddAsync(name, p.Score, p.Level);
+        entries = await Highscores.GetAsync();
+        pending = null;
+    }
+
+    public void Dispose() => self?.Dispose();
 }

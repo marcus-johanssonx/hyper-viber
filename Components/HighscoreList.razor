@@ -1,0 +1,58 @@
+@* Highscore-listan som HTML ovanpå spelytan. Visar namninmatning när en ny placering ska sparas. *@
+
+<div class="hs @(OnTitle ? "hs-title" : "hs-over") @(NameEntry ? "hs-entering" : "")">
+    @if (NameEntry)
+    {
+        <form class="hs-entry" @onsubmit="Submit">
+            <div class="hs-new">NEW HIGHSCORE!</div>
+            <label>
+                NAME
+                <input id="hs-name" @ref="input" maxlength="3" @bind="name" @bind:event="oninput"
+                       autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            </label>
+            <button type="submit">OK</button>
+        </form>
+    }
+    else
+    {
+        <div class="hs-head">HIGHSCORES</div>
+        <ol>
+            @for (var i = 0; i < Entries.Count; i++)
+            {
+                var e = Entries[i];
+                <li class="@(i == Highlight ? "me" : "")">
+                    <span>@(i + 1).</span><span>@e.Name</span><span>@e.Score.ToString("D6")</span><span>L@(e.Level)</span>
+                </li>
+            }
+            @if (Entries.Count == 0)
+            {
+                <li class="empty">NO SCORES YET</li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<HighscoreEntry> Entries { get; set; } = [];
+    [Parameter] public int Highlight { get; set; } = -1;
+    [Parameter] public bool OnTitle { get; set; }
+    [Parameter] public bool NameEntry { get; set; }
+    [Parameter] public EventCallback<string> OnName { get; set; }
+
+    string name = "";
+    ElementReference input;
+    bool focused;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (NameEntry && !focused) { focused = true; await input.FocusAsync(); } // tangentbordet direkt redo
+        if (!NameEntry) focused = false;
+    }
+
+    async Task Submit()
+    {
+        var clean = new string(name.ToUpperInvariant().Where(char.IsLetterOrDigit).Take(3).ToArray());
+        name = "";
+        await OnName.InvokeAsync(clean.Length > 0 ? clean : "???");
+    }
+}

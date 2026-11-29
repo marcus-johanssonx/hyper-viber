@@ -407,7 +407,7 @@ function drawShip(g, x, y, tick) {
     g.fillStyle = blink ? C.lgreen : C.blue; g.fillRect(x + 5, y + 2, 1, 1);
 }
 
-window.startGame = function () {
+window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (highscore-listan), initialBest = listans etta
     const cv = document.getElementById('game');
     if (!cv || cv._running) return;
     cv._running = true;
@@ -431,9 +431,12 @@ window.startGame = function () {
     const CYCLE = [C.red, C.lred, C.orange, C.yellow, C.white, C.yellow, C.orange, C.lred]; // rasterfärger för GAME OVER
 
     let dir = 0, vdir = 0, keys = { l: false, r: false, u: false, d: false }, mode = 'title'; // 'title' = startsidan, 'play' = spelet
-    const start = () => { mode = 'play'; reset(); };
+    const notify = (method, ...args) => dotnet?.invokeMethodAsync(method, ...args).catch(() => { }); // till Razor-sidan
+    const naming = () => !!document.getElementById('hs-name'); // namninmatning pågår: spelet ska inte starta om
+    const start = () => { if (naming()) return; mode = 'play'; reset(); notify('OnPlay'); };
+    const retry = () => { if (naming() || performance.now() - s.deadAt < 600) return; reset(); notify('OnPlay'); };
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
-    try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
+    best = initialBest || 0; // listan sparas av HighscoreService (C#)
 
     const START_LEVEL = Math.max(1, parseInt(new URLSearchParams(location.search).get('level')) || 1); // test: ?level=2 börjar på bana 2
     function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, bombs: 3, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null }; sfx.start(); }
@@ -481,7 +484,8 @@ window.startGame = function () {
     function die() {
         buzz(300);
         s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
-        if (newBest) { best = score(); try { localStorage.setItem('lab.highscore', best); } catch { } } sfx.crash();
+        if (newBest) best = score();
+        sfx.crash(); notify('OnGameOver', score(), s.level);
     }
     function hitBoss(dmg) {
         const b = s.boss; b.hp -= dmg; b.flash = 0.08;
@@ -501,13 +505,17 @@ window.startGame = function () {
     const unlock = () => audio(); // startmelodin spelas av reset() när spelet börjar
 
     const setDir = () => { dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); vdir = (keys.d ? 1 : 0) - (keys.u ? 1 : 0); };
+    // Tangentbord används: dölj pekknapparna. Ett fingertryck visar dem igen.
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.remove('kbd'); });
     addEventListener('keydown', e => {
+        if (e.target instanceof HTMLInputElement) return; // skriver namn i highscore-listan
+        document.body.classList.add('kbd');
         if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); // annars flyttar Android/WebView fokus
         unlock();
         if (mode === 'title') { start(); return; }
         if (e.key === 'ArrowLeft') keys.l = true; else if (e.key === 'ArrowRight') keys.r = true;
         else if (e.key === 'ArrowUp') keys.u = true; else if (e.key === 'ArrowDown') keys.d = true;
-        else if (e.key === ' ') { if (!s.dead) fire(); else reset(); }
+        else if (e.key === ' ') { if (!s.dead) fire(); else retry(); }
         else if (e.key === 'Enter') bomb();
         setDir();
     });
@@ -518,7 +526,7 @@ window.startGame = function () {
     cv.addEventListener('pointerdown', e => { // tryck på spelytan: starta, börja om, eller bombikonerna uppe till höger
         unlock();
         if (mode === 'title') { start(); return; }
-        if (s.dead) { if (performance.now() - s.deadAt > 600) reset(); return; }
+        if (s.dead) { retry(); return; }
         const p = toCanvas(e);
         if (p.y < 24 && p.x > W - 7 - Math.max(1, s.bombs) * 7) bomb();
     });
@@ -531,7 +539,7 @@ window.startGame = function () {
         btn.addEventListener('pointerdown', e => {
             e.preventDefault(); unlock(); try { btn.setPointerCapture(e.pointerId); } catch { }
             if (mode === 'title') { start(); return; }
-            if (s.dead) { if (performance.now() - s.deadAt > 600) reset(); return; }
+            if (s.dead) { retry(); return; }
             if (k === 'bomb') bomb(); else press(true);
         });
         for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, () => press(false));
@@ -774,20 +782,20 @@ window.startGame = function () {
         if (s.boss && !s.dead) { g.fillStyle = C.dgrey; g.fillRect(30, 22, 100, 2); g.fillStyle = C.red; g.fillRect(30, 22, Math.ceil(100 * s.boss.hp / BOSS_HP), 2); }
         if (s.msgT > 0 && !s.dead && tick % 30 < 22) text(g, s.msg, W / 2, 70, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { align: 'center', shadow: C.black });
         if (s.dead) {
-            g.drawImage(PANEL, 0, 76);
-            g.fillStyle = C.lblue; g.fillRect(0, 76, W, 1); g.fillRect(0, 137, W, 1);
-            g.fillStyle = C.blue; g.fillRect(0, 77, W, 1); g.fillRect(0, 136, W, 1);
-            text(g, 'GAME OVER', W / 2, 84, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { scale: 2, align: 'center', shadow: C.black });
-            if (newBest) text(g, 'NEW HIGHSCORE!', W / 2, 104, tick % 20 < 10 ? C.yellow : C.lgreen, { align: 'center', shadow: C.black });
-            else text(g, 'HIGHSCORE ' + String(best).padStart(6, '0'), W / 2, 104, C.white, { align: 'center', shadow: C.black });
-            if (tick % 40 < 25) text(g, 'PRESS TO RETRY', W / 2, 122, C.cyan, { align: 'center', shadow: C.black });
+            g.drawImage(PANEL, 0, 28); // upptill: highscore-listan visas under
+            g.fillStyle = C.lblue; g.fillRect(0, 28, W, 1); g.fillRect(0, 89, W, 1);
+            g.fillStyle = C.blue; g.fillRect(0, 29, W, 1); g.fillRect(0, 88, W, 1);
+            text(g, 'GAME OVER', W / 2, 36, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { scale: 2, align: 'center', shadow: C.black });
+            if (newBest) text(g, 'NEW HIGHSCORE!', W / 2, 56, tick % 20 < 10 ? C.yellow : C.lgreen, { align: 'center', shadow: C.black });
+            else text(g, 'HIGHSCORE ' + String(best).padStart(6, '0'), W / 2, 56, C.white, { align: 'center', shadow: C.black });
+            if (tick % 40 < 25 && !naming()) text(g, 'PRESS TO RETRY', W / 2, 74, C.cyan, { align: 'center', shadow: C.black });
         }
     }
 
     const TITLE_SPEED = 300; // startsidan: skeppet rusar fram i hyperfart
     function drawTitle() {
         drawBackground(false, TITLE_SPEED);
-        const sx = W / 2 + Math.round(Math.sin(tick * 0.02) * 6), sy = 98 + Math.round(Math.sin(tick * 0.05) * 3);
+        const sx = W / 2 + Math.round(Math.sin(tick * 0.02) * 6), sy = 60 + Math.round(Math.sin(tick * 0.05) * 3); // plats för highscore-listan under
         // två motorflammor under det stora skeppet
         for (const ex of [-3, 2]) {
             const len = 7 + (tick + ex) % 3;
@@ -804,8 +812,7 @@ window.startGame = function () {
             const dy = Math.round(Math.sin(tick * 0.08 + i * 0.6) * 3);
             text(g, title[i], x0 + i * 4 * sc, 28 + dy, r => CYCLE[(r + i + (tick >> 2)) % CYCLE.length], { scale: sc, shadow: C.blue });
         }
-        text(g, 'HI ' + String(best).padStart(6, '0'), W / 2, 160, C.cyan, { align: 'center', shadow: C.blue });
-        if (tick % 40 < 25) text(g, 'PRESS TO START', W / 2, 176, C.white, { align: 'center', shadow: C.blue });
+        if (tick % 40 < 25) text(g, 'PRESS TO START', W / 2, 190, C.white, { align: 'center', shadow: C.blue });
     }
 
     function loop(now) {

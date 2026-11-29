@@ -17,7 +17,7 @@ Features to build and things to fix. Move an item to "Done" (with the date) when
     3. *Rage* (below 33 %): faster; the eye fires a laser beam that sweeps across the screen after an aim line, while acid rain falls. Shoot the eye between sweeps.
     - *Defeat:* the eye bursts, the veins go dark one by one and the Queen is pulled into the black hole before the ship.
   - *Build in three steps, each reviewed with `game-reviewer` before merging:*
-    - [ ] World, background and enemies with formations
+    - [x] World, background and enemies with formations
     - [ ] Hazards and events
     - [ ] The Void Queen
 - [ ] **More differences between levels:** after the three worlds, later levels only repeat them. Ideas: higher start and top speed per round, denser obstacles, longer levels.

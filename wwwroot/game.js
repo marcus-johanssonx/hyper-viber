@@ -181,7 +181,7 @@ function asteroidFrames(o) { // ojämn klump med kratrar, 8 rotationsbilder
         return ramp(rmp, t, px, py);
     }));
 }
-let SHIP, SAT, UFO, PANEL, BIG_SHIP;
+let SHIP, SAT, UFO, PANEL, BIG_SHIP, BOSS;
 function bigShipSprite() { // detaljerat skepp för startsidan: skuggad kropp, cockpit, svepta vingar, kanoner, två motorer
     return sprite(31, 38, (px, y) => {
         const x = px - 15, ax = Math.abs(x);
@@ -219,6 +219,20 @@ function makeSprites() {
     ];
     const SHIP_COL = { w: C.white, g: C.lgrey, c: C.cyan, b: C.lblue, B: C.blue, r: C.red, d: C.dgrey };
     SHIP = sprite(11, SHIP_ROWS.length, (x, y) => SHIP_COL[SHIP_ROWS[y][x]] || null);
+    const BOSS_ROWS = [ // slutbossen: kloformat skepp med nosen nedåt, ritas i dubbel storlek
+        'g.........g',
+        'gg..ppp..gg',
+        'gpppPPPpppg',
+        '.pPPPyPPPp.',
+        '..pPywyPp..',
+        '..pPPyPPp..',
+        '.pp.PPP.pp.',
+        '.p..PPP..p.',
+        '.d...P...d.',
+        '.d.......d.',
+    ];
+    const BOSS_COL = { g: C.grey, p: C.purple, P: C.red, y: C.yellow, w: C.white, d: C.lgrey };
+    BOSS = sprite(22, 20, (x, y) => BOSS_COL[BOSS_ROWS[y >> 1][x >> 1]] || null);
     SAT = sprite(19, 7, (x, y) => { // två solpaneler, guldfoliekropp, antenn
         if ((x <= 6 || x >= 12) && y >= 1 && y <= 5) {
             if (y === 1 || y === 5 || x === 0 || x === 6 || x === 12 || x === 18) return C.grey;
@@ -260,7 +274,8 @@ function drawSun(g, o, tick) { // ditherat glödsken, skuggad kärna, roterande 
 }
 
 const TWIN_DX = 16, MAX_SPEED = 150;
-const LEVEL_LEN = 3000, END_LEN = 500, END_SPEED = 35; // banans längd, slutsträckans längd och fart
+const LEVEL_LEN = 3000, END_SPEED = 35, BOSS_HP = 40; // banans längd, fart på slutsträckan, bossens träffar (stora skott räknas dubbelt)
+const BOSS_PARTS = [[C.purple, 3, 3], [C.purple, 2, 2], [C.red, 3, 2], [C.red, 2, 2], [C.yellow, 2, 2], [C.white, 1, 1], [C.grey, 2, 3], [C.lgrey, 1, 2], [C.purple, 2, 1], [C.red, 1, 1]];
 function drawStar(g, o, tick) { // polstjärna: stor ljus fyruddig stjärna med blinkande strålar
     const x = Math.round(o.x), y = Math.round(o.y), L = 6 + (tick >> 2) % 2;
     g.fillStyle = C.lblue; for (let i = -L; i <= L; i++) { g.fillRect(x + i, y, 1, 1); g.fillRect(x, y + i, 1, 1); }
@@ -349,7 +364,7 @@ window.startGame = function () {
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
     try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
 
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, level: 1, lvStart: 0, msg: 'LEVEL 1', msgT: 2.5 }; sfx.start(); }
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, level: 1, lvStart: 0, msg: 'LEVEL 1', msgT: 2.5, boss: null, ebul: [], nextT: 0 }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;
@@ -365,10 +380,21 @@ window.startGame = function () {
                 ...(big ? [[rmp[2], 3, 3], [rmp[3], 3, 2], [rmp[1], 2, 3]] : [])]);
         }
     }
+    function die() {
+        s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
+        if (newBest) { best = score(); try { localStorage.setItem('lab.highscore', best); } catch { } } sfx.crash();
+    }
+    function hitBoss(dmg) {
+        const b = s.boss; b.hp -= dmg; b.flash = 0.08;
+        if (b.hp > 0) { tone('square', 220, 110, 0.06, 0.08); return; }
+        breakApart(b, s.debris, BOSS_PARTS); breakApart(b, s.debris, BOSS_PARTS); sfx.ufoDown(); noise(1, 0.3);
+        s.bonus += 100; s.boss = null; s.ebul = [];
+        s.msg = 'LEVEL ' + s.level + ' CLEAR'; s.msgT = 2.5; s.nextT = 3; // nästa bana börjar 3 s efter att bossen sprängts
+    }
     const xs = () => s.twin > 0 ? [s.x, s.x + TWIN_DX] : [s.x]; // tvillingskeppet flyger till höger om originalet
     const fire = () => {
         if (s.dead || s.cool > 0) return;
-        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); return; } // laser ersätter vanliga skott
+        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); if (s.boss && s.boss.y > 0 && xs().some(sx => Math.abs(s.boss.x - sx) < 11)) hitBoss(4); return; } // laser ersätter vanliga skott
         for (const sx of xs()) for (const vx of s.spread > 0 ? [-60, 0, 60] : [0]) s.shots.push({ x: sx, y: s.y - 8, vx, big: s.big > 0 }); // röd sol: framåt + snett åt sidorna
         s.cool = 0.2; (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
     };
@@ -417,6 +443,7 @@ window.startGame = function () {
         if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', laser: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         for (const b of s.shots) {
             b.y -= 160 * dt; b.x += b.vx * dt;
+            if (s.boss && Math.abs(b.x - s.boss.x) < 11 && Math.abs(b.y - s.boss.y) < 10) { b.y = -99; hitBoss(b.big ? 2 : 1); if (!s.boss) break; continue; }
             for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && Math.hypot(o.x - b.x, o.y - b.y) < o.r + (o.kind === 'satellite' ? 4 : 0) + (b.big ? 4 : 1)) {
                 b.y = -99; // skottet förbrukas mot alla hinder; satelliter, tefat, små stenar och (med stora skott) planeter går sönder
                 if (o.kind === 'satellite' || o.kind === 'ufo' || (o.kind === 'asteroid' && o.r <= SMALL_ROCK)) destroy(o);
@@ -436,8 +463,21 @@ window.startGame = function () {
         }
         s.obs = s.obs.filter(o => !o.hit);
         const ld = s.dist - s.lvStart, ending = ld >= LEVEL_LEN; // sträcka på denna bana
-        if (ending && !s.ended) { s.ended = true; s.msg = 'LEVEL ' + s.level + ' CLEAR'; s.msgT = 2.5; sfx.milestone(); }
-        if (ld >= LEVEL_LEN + END_LEN) { s.level++; s.lvStart = s.dist; s.ended = false; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start(); }
+        if (ending && !s.ended) { s.ended = true; s.boss = { x: W / 2, y: -12, vx: 30, hp: BOSS_HP, cool: 2, flash: 0 }; s.msg = 'BOSS'; s.msgT = 2.5; sfx.ufo(); }
+        if (s.nextT > 0 && (s.nextT -= dt) <= 0) { s.level++; s.lvStart = s.dist; s.ended = false; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start(); }
+        const bo = s.boss;
+        if (bo) { // glider ner, patrullerar i sidled och skjuter riktade skott mot skeppet
+            if (bo.y < 40) bo.y += 20 * dt; else { bo.x += bo.vx * dt; if ((bo.x < 14 && bo.vx < 0) || (bo.x > W - 14 && bo.vx > 0)) bo.vx = -bo.vx; }
+            bo.flash -= dt; bo.cool -= dt;
+            if (bo.cool <= 0 && bo.y >= 30) {
+                bo.cool = 1.1 + Math.random() * 0.5;
+                for (const cx of [bo.x - 9, bo.x + 9]) { const dx = s.x - cx, dy = s.y - (bo.y + 9), d = Math.hypot(dx, dy) || 1; s.ebul.push({ x: cx, y: bo.y + 9, vx: dx / d * 70, vy: dy / d * 70 }); }
+                tone('sawtooth', 600, 200, 0.12, 0.06);
+            }
+            if (s.inv <= 0 && Math.abs(bo.x - s.x) < 13 && Math.abs(bo.y - s.y) < 14) { die(); return; }
+        }
+        for (const e of s.ebul) { e.x += e.vx * dt; e.y += e.vy * dt; if (s.inv <= 0 && Math.hypot(e.x - s.x, e.y - (s.y - 2)) < 4) { die(); return; } }
+        s.ebul = s.ebul.filter(e => e.y < H + 4 && e.y > -4 && e.x > -4 && e.x < W + 4);
         s.msgT -= dt;
         s.speed = ending ? s.speed + (END_SPEED - s.speed) * Math.min(1, dt * 1.5) // bromsar mjukt in på slutsträckan
             : Math.min(MAX_SPEED, 50 + ld / 40); // farten ökar med sträckan, upp till en gräns
@@ -467,8 +507,7 @@ window.startGame = function () {
             if (o.kind === 'satellite' && (o.x < 8 || o.x > W - 8)) o.vx = -o.vx;
             const rr = o.r + (o.kind === 'satellite' ? 4 : 0) + 2; // hitbox: lite förlåtande
             // odödlig (s.inv > 0): flyger rakt igenom hindren
-            if (s.inv <= 0 && Math.hypot(o.x - s.x, o.y - (s.y - 2)) < rr) { s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
-                if (newBest) { best = score(); try { localStorage.setItem('lab.highscore', best); } catch { } } sfx.crash(); return; }
+            if (s.inv <= 0 && Math.hypot(o.x - s.x, o.y - (s.y - 2)) < rr) { die(); return; }
             if (!o.passed && o.y > s.y) { o.passed = true; if (Math.abs(o.x - s.x) < rr + 10) sfx.whoosh(); } // nära ögat
         }
         s.obs = s.obs.filter(o => o.y < H + 30);
@@ -541,6 +580,8 @@ window.startGame = function () {
             g.fillStyle = C.white; g.fillRect(x, top, 1, h);
             disc(g, x, Math.round(s.y) - 8, wide ? 3 : 2, C.white); // mynningsblixt
         }
+        if (s.boss && !(s.boss.flash > 0 && tick % 2)) g.drawImage(BOSS, Math.round(s.boss.x) - 11, Math.round(s.boss.y) - 10);
+        for (const e of s.ebul) { g.fillStyle = tick % 4 < 2 ? C.lred : C.yellow; g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 2, 2); }
         if (!s.dead) {
             drawShip(g, s.x, s.y, tick);
             if (s.twin > 0 && (s.twin > 2 || tick % 8 < 4)) drawShip(g, s.x + TWIN_DX, s.y, tick);
@@ -567,6 +608,7 @@ window.startGame = function () {
             }
         }
         drawHud();
+        if (s.boss && !s.dead) { g.fillStyle = C.dgrey; g.fillRect(30, 22, 100, 2); g.fillStyle = C.red; g.fillRect(30, 22, Math.ceil(100 * s.boss.hp / BOSS_HP), 2); }
         if (s.msgT > 0 && !s.dead && tick % 30 < 22) text(g, s.msg, W / 2, 70, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { align: 'center', shadow: C.black });
         if (s.dead) {
             g.drawImage(PANEL, 0, 76);

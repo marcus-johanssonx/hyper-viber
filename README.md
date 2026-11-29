@@ -71,6 +71,8 @@ Aliens home in on your ship, enemy UFOs zigzag down, and meteors streak in diago
 
 ## Development
 
+Planned features and known issues are listed in [BACKLOG.md](BACKLOG.md).
+
 Requires the .NET 11 SDK.
 
 ```powershell

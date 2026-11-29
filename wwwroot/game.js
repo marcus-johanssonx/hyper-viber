@@ -347,7 +347,7 @@ window.startGame = function () {
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
     try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
 
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 18 + Math.random() * 10, twin: 0, laser: 0, beam: 0 }; sfx.start(); }
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0 }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;
@@ -410,7 +410,7 @@ window.startGame = function () {
         s.redNext -= dt; s.spread -= dt;
         if (s.redNext <= 0) { s.redNext = 15 + Math.random() * 10; s.obs.push({ kind: 'sun', red: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         s.starNext -= dt;
-        if (s.starNext <= 0) { s.starNext = 22 + Math.random() * 12; s.obs.push({ kind: 'sun', star: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        if (s.starNext <= 0) { s.starNext = 12 + Math.random() * 8; s.obs.push({ kind: 'sun', star: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         s.laserNext -= dt;
         if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', laser: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         for (const b of s.shots) {

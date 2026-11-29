@@ -6,6 +6,7 @@ Features to build and things to fix. Move an item to "Done" (with the date) when
 
 - [ ] **More differences between levels:** level 3 and later only repeat the two worlds. Ideas: higher start and top speed per level, denser obstacles, longer levels, a new world or boss for level 3.
 - [ ] **Keep the screen awake while playing:** use the Screen Wake Lock API so the phone screen does not turn off during a level.
+- [ ] **Continue on the level where you crashed:** after GAME OVER the game restarts on level 1 (or the `?level=N` start level), so a player who crashed on level 2 meets the level 1 boss next, which is confusing. Offer to continue on the level reached, for example "PRESS TO RETRY LEVEL 2", with the score reset or a penalty, and keep the high score fair.
 - [ ] **Level select in the settings:** start on any level already reached, instead of the `?level=N` test parameter.
 - [ ] **Pause:** pause the game (for example with P or Escape, and when the page is hidden).
 

@@ -103,6 +103,7 @@ const sfx = {
         tone('square', 330 * (i + 1), 330 * (i + 1), 0.05, 0.06, i * 0.1 + 0.12);
     }),
     laser: () => { tone('sawtooth', 3000, 200, 0.2, 0.12); tone('square', 1500, 100, 0.18, 0.08); noise(0.1, 0.12); },
+    starAppear: () => [2637, 3136, 2637, 3136, 3520].forEach((f, i) => tone('triangle', f, f, 0.06, 0.09, i * 0.09)), // klingande signal: polstjärnan är på väg
     twin: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.1, 0.1, i * 0.07)),
     laserPowerup: () => { tone('square', 200, 2000, 0.4, 0.1); [1568, 2093, 2637].forEach((f, i) => tone('triangle', f, f, 0.08, 0.1, 0.4 + i * 0.06)); },
     breakup: () => { noise(0.4, 0.25); tone('square', 900, 120, 0.3, 0.1); },
@@ -410,7 +411,7 @@ window.startGame = function () {
         s.redNext -= dt; s.spread -= dt;
         if (s.redNext <= 0) { s.redNext = 15 + Math.random() * 10; s.obs.push({ kind: 'sun', red: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         s.starNext -= dt;
-        if (s.starNext <= 0) { s.starNext = 12 + Math.random() * 8; s.obs.push({ kind: 'sun', star: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        if (s.starNext <= 0) { s.starNext = 12 + Math.random() * 8; s.obs.push({ kind: 'sun', star: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); sfx.starAppear(); }
         s.laserNext -= dt;
         if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', laser: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         for (const b of s.shots) {

@@ -64,9 +64,17 @@ function text(g, str, x, y, color, { scale = 1, align = 'left', shadow = null } 
 }
 
 // --- Ljud i SID-stil: fyrkant/sågtand/brus med snabb attack och avklingning ---
-let ac = null;
+let ac = null, master = null;
+// Inställningar sätts från SettingsService (C#) via applySettings
+const settings = { volume: 100, vibration: true, buttons: 'auto' };
+window.applySettings = s => {
+    Object.assign(settings, s);
+    if (master) master.gain.value = settings.volume / 100;
+    document.body.classList.toggle('btn-always', settings.buttons === 'always');
+    document.body.classList.toggle('btn-never', settings.buttons === 'never');
+};
 function audio() { // AudioContext får bara startas efter användarens första tryck
-    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = settings.volume / 100; master.connect(master); }
     if (ac.state === 'suspended') ac.resume();
     return ac;
 }
@@ -75,7 +83,7 @@ function tone(type, f0, f1, dur, vol = 0.15, delay = 0) {
     const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur);
 }
 function eerie(f0, f1, dur, vol, delay) { // kuslig vissling: sinus som glider mellan toner med vibrato, plus ett svagt eko
     if (!ac) return;
@@ -84,7 +92,7 @@ function eerie(f0, f1, dur, vol, delay) { // kuslig vissling: sinus som glider m
         o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.4);
         lfo.frequency.value = 6; lg.gain.value = f1 * 0.015; lfo.connect(lg).connect(o.frequency);
         g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(v, t + 0.15); g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); lfo.start(t); lfo.stop(t + dur);
+        o.connect(g).connect(master); o.start(t); o.stop(t + dur); lfo.start(t); lfo.stop(t + dur);
     }
 }
 function noise(dur, vol = 0.3) {
@@ -94,7 +102,7 @@ function noise(dur, vol = 0.3) {
     const src = ac.createBufferSource(), g = ac.createGain(), lp = ac.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000, ac.currentTime); lp.frequency.exponentialRampToValueAtTime(100, ac.currentTime + dur);
     g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-    src.buffer = buf; src.connect(lp).connect(g).connect(ac.destination); src.start();
+    src.buffer = buf; src.connect(lp).connect(g).connect(master); src.start();
 }
 const sfx = {
     start: () => [262, 330, 392, 523].forEach((f, i) => tone('square', f, f, 0.08, 0.12, i * 0.08)),
@@ -432,7 +440,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
 
     let dir = 0, vdir = 0, keys = { l: false, r: false, u: false, d: false }, mode = 'title'; // 'title' = startsidan, 'play' = spelet
     const notify = (method, ...args) => dotnet?.invokeMethodAsync(method, ...args).catch(() => { }); // till Razor-sidan
-    const naming = () => !!document.getElementById('hs-name'); // namninmatning pågår: spelet ska inte starta om
+    const naming = () => !!document.getElementById('hs-name') || !!document.getElementById('settings'); // namninmatning eller inställningar öppna: spelet ska inte starta
     const start = () => { if (naming()) return; mode = 'play'; reset(); notify('OnPlay'); };
     const retry = () => { if (naming() || performance.now() - s.deadAt < 600) return; reset(); notify('OnPlay'); };
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
@@ -480,7 +488,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         if (s.boss) hitBoss(10);
         noise(1.2, 0.4); tone('sawtooth', 200, 30, 1, 0.12); tone('square', 1200, 100, 0.5, 0.08);
     }
-    const buzz = pattern => { try { navigator.vibrate?.(pattern); } catch { } }; // vibration (Android; iPhone saknar stöd)
+    const buzz = pattern => { if (settings.vibration) try { navigator.vibrate?.(pattern); } catch { } }; // vibration (Android; iPhone saknar stöd)
     function die() {
         buzz(300);
         s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
@@ -508,10 +516,11 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
     // Tangentbord används: dölj pekknapparna. Ett fingertryck visar dem igen.
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.remove('kbd'); });
     addEventListener('keydown', e => {
-        if (e.target instanceof HTMLInputElement) return; // skriver namn i highscore-listan
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return; // formulär i Razor-komponenterna
         document.body.classList.add('kbd');
         if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); // annars flyttar Android/WebView fokus
         unlock();
+        if (mode === 'title' && (e.key === 's' || e.key === 'S') && !naming()) { notify('OnOpenSettings'); return; } // S öppnar inställningarna
         if (mode === 'title') { start(); return; }
         if (e.key === 'ArrowLeft') keys.l = true; else if (e.key === 'ArrowRight') keys.r = true;
         else if (e.key === 'ArrowUp') keys.u = true; else if (e.key === 'ArrowDown') keys.d = true;

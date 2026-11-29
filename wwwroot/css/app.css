@@ -16,7 +16,8 @@ html, body { height: 100%; margin: 0; background: #352879; overflow: hidden; tou
 /* Pekskärmsknappar under spelytan, bara på enheter med finger som pekdon */
 #pad { display: none; width: min(100vw, 80vh); justify-content: space-between; align-items: center; padding: 12px 16px; box-sizing: border-box; flex: 1; max-height: 220px; }
 @media (pointer: coarse) { #pad { display: flex; } }
-body.kbd #pad { display: none; } /* tangentbordet används */
+body.kbd #pad, body.btn-never #pad { display: none; } /* tangentbordet används, eller avstängt i inställningarna */
+body.btn-always #pad { display: flex; }
 #pad button {
     font: bold 18px monospace; color: #fff; background: #6c5eb5; border: 3px solid #a59bff; border-radius: 10px;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
@@ -53,3 +54,20 @@ body.kbd #pad { display: none; } /* tangentbordet används */
     color: #fff; background: #352879; border: 2px solid #a59bff; padding: .1em;
 }
 .hs-entry button { font: inherit; color: #fff; background: #6c5eb5; border: 2px solid #a59bff; border-radius: 6px; padding: .3em 1.4em; }
+
+/* Inställningar (Razor-komponent) */
+.gear {
+    position: absolute; top: 2%; right: 3%; width: 2.2em; height: 2.2em; font-size: min(4.5vw, 3.6vh);
+    color: #fff; background: rgba(108, 94, 181, .8); border: 2px solid #a59bff; border-radius: 50%; cursor: pointer;
+}
+.settings {
+    position: absolute; left: 8%; right: 8%; top: 22%; display: flex; flex-direction: column; gap: 1em; padding: 1.2em;
+    font: bold min(3.6vw, 2.9vh) monospace; color: #fff; background: rgba(0, 0, 0, .85); border: 2px solid #a59bff;
+}
+.settings-head { color: #67b6bd; letter-spacing: .15em; text-align: center; }
+.settings label { display: flex; flex-direction: column; gap: .4em; }
+.settings label.row { flex-direction: row; align-items: center; }
+.settings input[type=range] { width: 100%; accent-color: #a59bff; }
+.settings input[type=checkbox] { width: 1.3em; height: 1.3em; accent-color: #a59bff; }
+.settings select, .settings-close { font: inherit; color: #fff; background: #352879; border: 2px solid #a59bff; padding: .3em; }
+.settings-close { align-self: center; background: #6c5eb5; border-radius: 6px; padding: .3em 1.6em; cursor: pointer; }

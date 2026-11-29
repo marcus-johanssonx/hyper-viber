@@ -1,0 +1,37 @@
+@* Inställningspanelen ovanpå spelytan. Varje ändring sparas och skickas till spelet direkt. *@
+@inject SettingsService Settings
+
+<div id="settings" class="settings">
+    <div class="settings-head">SETTINGS</div>
+    @if (s is not null)
+    {
+        <label>
+            <span>SOUND @(s.Volume == 0 ? "OFF" : $"{s.Volume}%")</span>
+            <input type="range" min="0" max="100" step="10"
+                   @bind="s.Volume" @bind:event="oninput" @bind:after="Save" />
+        </label>
+        <label class="row">
+            <input type="checkbox" @bind="s.Vibration" @bind:after="Save" />
+            <span>VIBRATION</span>
+        </label>
+        <label>
+            <span>TOUCH BUTTONS</span>
+            <select @bind="s.Buttons" @bind:after="Save">
+                <option value="@TouchButtons.Auto">AUTO</option>
+                <option value="@TouchButtons.Always">ALWAYS</option>
+                <option value="@TouchButtons.Never">NEVER</option>
+            </select>
+        </label>
+    }
+    <button class="settings-close" @onclick="OnClose">CLOSE</button>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    GameSettings? s;
+
+    protected override async Task OnInitializedAsync() => s = await Settings.GetAsync();
+
+    Task Save() => Settings.SaveAsync();
+}

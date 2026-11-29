@@ -417,7 +417,8 @@ window.startGame = function () {
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
     try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
 
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, bombs: 0, flashT: 0, metNext: 3, level: 1, lvStart: 0, msg: 'LEVEL 1', msgT: 2.5, boss: null, ebul: [], outro: null }; sfx.start(); }
+    const START_LEVEL = Math.max(1, parseInt(new URLSearchParams(location.search).get('level')) || 1); // test: ?level=2 börjar på bana 2
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, bombs: START_LEVEL > 1 ? 1 : 0, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;

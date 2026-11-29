@@ -65,7 +65,7 @@ Odd levels (1, 3, 5 …) and even levels (2, 4, 6 …) are different worlds:
 | Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors |
 | What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 |
 | End of the level | Small rocks, small planets (normal shots break them in two hits) and satellites | Small rocks and aliens |
-| End boss | Claw-shaped enemy ship, twice your size, that fires aimed shots at you | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line |
+| End boss | Large insect-like warship, nose down, announced by a brass fanfare: purple armour plates, curved jaws, swept wings with blinking green lights and a pulsing red core. The cyan cannon pods on its wing tips fire aimed shots at you, and it can be hit anywhere across its wings | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line |
 
 Aliens home in on your ship, enemy UFOs zigzag down, and meteors streak in diagonally; shots pass straight through meteors, so dodge them.
 

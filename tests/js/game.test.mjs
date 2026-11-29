@@ -416,6 +416,37 @@ describe('banor', () => {
         assert.equal(g.calls.at(-1)[0], 'OnGameOver');
     });
 
+    test('bossen i bana 1 kommer med en mässingsfanfar i stället för tefatets tjut', () => {
+        const g = calm();
+        g.tones.length = 0;
+        g.s.dist = 3000; g.run(0.05);
+        assert.ok(g.s.boss);
+        assert.deepEqual(g.tones.filter(t => t.type === 'sawtooth').map(t => t.freq), [294, 392, 392, 392, 523, 523, 587, 659, 523, 784]);
+        assert.ok(!g.tones.some(t => t.type === 'square' && t.freq === 500), 'inget tefatstjut');
+    });
+
+    test('bossen i bana 1 träffas ut till vingspetsarna och skjuter från kanonkapslarna', () => {
+        const g = calm();
+        g.s.dist = 3000; g.run(0.05);
+        const boss = g.s.boss;
+        g.s.inv = 1e9;
+        g.run(3); // glider ner
+        assert.ok(boss.y >= 40);
+        for (const [dx, hit] of [[16, true], [-16, true], [22, false]]) {
+            const hp = boss.hp;
+            g.s.shots = []; g.s.ebul = []; boss.cool = 99; g.run(0.25);
+            boss.vx = 0; boss.x = g.s.x + dx;
+            g.key(' '); g.run(1.5);
+            assert.equal(boss.hp < hp, hit, `skott ${dx} px från mitten`);
+        }
+        boss.x = 80; boss.cool = 0; g.s.ebul = [];
+        g.run(1 / 60);
+        const xs = g.s.ebul.map(e => e.x).sort((a, b) => a - b);
+        assert.equal(xs.length, 2);
+        assert.ok(Math.abs(xs[0] - 63) < 2 && Math.abs(xs[1] - 97) < 2, `skotten startar vid kapslarna: ${xs}`);
+        assert.ok(g.s.ebul.every(e => e.vy > 0), 'skotten siktar nedåt mot skeppet');
+    });
+
     test('UFO-bossen i bana 2 laddar en siktlinje och skjuter laser rakt ner', () => {
         const g = calm({ search: '?level=2' });
         g.s.dist = 3000; g.run(0.05);

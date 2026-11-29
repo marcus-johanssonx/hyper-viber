@@ -22,6 +22,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Enhetstester först: misslyckas något publiceras inte sidan
+      - name: Test C# (tjänster och Razor-komponenter)
+        run: dotnet test tests/SpaceViber.Tests
+      - name: Test JavaScript (spellogiken i game.js)
+        run: node --test tests/js/game.test.mjs
       # Base href måste sättas före publish, annars stämmer inte service workerns filhashar
       - name: Set base href for project site
         run: sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' wwwroot/index.html

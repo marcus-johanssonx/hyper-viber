@@ -77,4 +77,21 @@ dotnet watch
 
 To test a specific level, add `?level=N` to the address, for example `?level=2`.
 
-The game itself (graphics, sound and game logic) lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. The high score list is Blazor: `Services/HighscoreService.cs` stores the top 10 in localStorage, and `Components/HighscoreList.razor` shows the list and the name entry. The settings work the same way: `Services/SettingsService.cs` stores them and passes them to the game, and `Components/SettingsPanel.razor` is the settings panel. The game calls back into C# (`OnPlay`, `OnGameOver`) through a `DotNetObjectReference`. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.
+The game itself (graphics, sound and game logic) lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. The high score list is Blazor: `Services/HighscoreService.cs` stores the top 10 in localStorage, and `Components/HighscoreList.razor` shows the list and the name entry. The settings work the same way: `Services/SettingsService.cs` stores them and passes them to the game, and `Components/SettingsPanel.razor` is the settings panel. The game calls back into C# (`OnPlay`, `OnGameOver`) through a `DotNetObjectReference`. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) runs the tests, then builds and publishes to GitHub Pages. If a test fails, nothing is published.
+
+### Tests
+
+Requires Node.js 22 or later for the JavaScript tests.
+
+```powershell
+dotnet test tests/SpaceViber.Tests
+```
+
+```powershell
+node --test tests/js/game.test.mjs
+```
+
+- `tests/SpaceViber.Tests`: xUnit and bUnit tests for the services and Razor components. bUnit's fake JS runtime stands in for `localStorage` and the game.
+- `tests/js`: tests for the game logic, using Node's built-in test runner without extra packages. `harness.mjs` runs `game.js` with a fake browser (canvas, Web Audio, events) and simulated time, and `startGame` returns a small handle to the game state for the tests.
+
+To measure coverage, add `--collect "XPlat Code Coverage"` to `dotnet test`, or `--experimental-test-coverage` to `node --test`.

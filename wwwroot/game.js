@@ -833,4 +833,6 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
+    // Handtag för enhetstesterna (tests/js): läsa och ställa in spelets tillstånd. Används inte av sidan.
+    return { get state() { return s; }, get mode() { return mode; }, get best() { return best; } };
 };

@@ -333,7 +333,7 @@ window.startGame = function () {
     let nebY = 0;
     const CYCLE = [C.red, C.lred, C.orange, C.yellow, C.white, C.yellow, C.orange, C.lred]; // rasterfärger för GAME OVER
 
-    let dir = 0, keys = { l: false, r: false }, mode = 'title'; // 'title' = startsidan, 'play' = spelet
+    let dir = 0, vdir = 0, keys = { l: false, r: false, u: false, d: false }, mode = 'title'; // 'title' = startsidan, 'play' = spelet
     const start = () => { mode = 'play'; reset(); };
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
     try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
@@ -363,23 +363,24 @@ window.startGame = function () {
     reset();
     const unlock = () => audio(); // startmelodin spelas av reset() när spelet börjar
 
-    const setDir = () => dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    const setDir = () => { dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); vdir = (keys.d ? 1 : 0) - (keys.u ? 1 : 0); };
     addEventListener('keydown', e => {
         if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); // annars flyttar Android/WebView fokus
         unlock();
         if (mode === 'title') { start(); return; }
         if (e.key === 'ArrowLeft') keys.l = true; else if (e.key === 'ArrowRight') keys.r = true;
-        else if (e.key === ' ' || e.key === 'ArrowUp') { if (!s.dead) fire(); else if (e.key === ' ') reset(); }
+        else if (e.key === 'ArrowUp') keys.u = true; else if (e.key === 'ArrowDown') keys.d = true;
+        else if (e.key === ' ') { if (!s.dead) fire(); else reset(); }
         setDir();
     });
-    addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; setDir(); });
+    addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; if (e.key === 'ArrowUp') keys.u = false; if (e.key === 'ArrowDown') keys.d = false; setDir(); });
     const touch = e => { // vänster/höger halva av canvasen
         const b = cv.getBoundingClientRect();
         dir = (e.clientX - b.left) < b.width / 2 ? -1 : 1;
     };
     cv.addEventListener('pointerdown', e => { unlock(); if (mode === 'title') { start(); return; } if (s.dead && performance.now() - s.deadAt > 600) { reset(); return; } touch(e); fire(); cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') touch(e); });
-    cv.addEventListener('pointerup', () => { dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); });
+    cv.addEventListener('pointerup', setDir);
     cv.addEventListener('pointercancel', () => { dir = 0; });
 
     function update(dt) {
@@ -425,6 +426,7 @@ window.startGame = function () {
         s.dist += s.speed * dt;
         if (Math.floor(s.dist / 500) > Math.floor(before / 500)) sfx.milestone();
         s.x = Math.max(5, Math.min(W - 5, s.x + dir * 70 * dt));
+        s.y = Math.max(16, Math.min(H - 8, s.y + vdir * 55 * dt)); // gräns så skeppet aldrig lämnar bild
         s.next -= dt;
         if (s.next <= 0) { s.obs.push(spawn()); s.next = (28 + Math.random() * 30) / s.speed; }
         for (const o of s.obs) {

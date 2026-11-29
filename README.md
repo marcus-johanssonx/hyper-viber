@@ -8,8 +8,8 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 
 ## How to play
 
-- **Steer:** tap the left/right half of the screen, or use the arrow keys.
-- **Shoot:** every tap fires, or press space / arrow up.
+- **Steer:** tap the left/right half of the screen, or use the arrow keys (up/down moves forward and back).
+- **Shoot:** every tap fires, or press space.
 - Dodge asteroids, planets and satellites. Small rocks and satellites can be shot to pieces.
 
 | Power-up | Effect |

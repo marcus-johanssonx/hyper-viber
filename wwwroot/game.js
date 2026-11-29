@@ -130,16 +130,16 @@ function breakApart(o, debris, parts) { // föremålet delas i bitar som snurrar
     }
 }
 
-function spawn() {
+function spawn(ending) { // ending = banans slutsträcka: bara små stenar, små planeter och satelliter
     const t = Math.random(), x = 10 + Math.random() * (W - 20), R = Math.random;
     if (t < 0.5) {
-        const r = 5 + Math.floor(R() * 5);
+        const r = ending ? 5 + Math.floor(R() * 2) : 5 + Math.floor(R() * 5);
         return { kind: 'asteroid', x, y: -r, r, vx: 0, rot: R() * 6, seed: R() * 6, ramp: R() < 0.3 ? 1 : 0,
             craters: Array.from({ length: 2 }, () => [R() * 6.28, R() * r * 0.5, 1 + R() * 1.5]) };
     }
     if (t < 0.8) {
-        const r = 12 + Math.floor(R() * 10), rmp = Math.floor(R() * PLANET_RAMPS.length);
-        return { kind: 'planet', x, y: -r, r, vx: 0, ramp: rmp, color: PLANET_RAMPS[rmp][2], ring: R() < 0.5,
+        const r = ending ? 12 : 12 + Math.floor(R() * 10), rmp = Math.floor(R() * PLANET_RAMPS.length);
+        return { kind: 'planet', small: ending, x, y: -r, r, vx: 0, ramp: rmp, color: PLANET_RAMPS[rmp][2], ring: R() < 0.5,
             style: R() < 0.5 ? 'gas' : 'rock', seed: R() * 6,
             craters: Array.from({ length: 4 }, () => { const a = R() * 6.28, d = R() * r * 0.6; return [Math.cos(a) * d, Math.sin(a) * d, 1.5 + R() * 2.5]; }) };
     }
@@ -260,6 +260,7 @@ function drawSun(g, o, tick) { // ditherat glödsken, skuggad kärna, roterande 
 }
 
 const TWIN_DX = 16, MAX_SPEED = 150;
+const LEVEL_LEN = 3000, END_LEN = 500, END_SPEED = 35; // banans längd, slutsträckans längd och fart
 function drawStar(g, o, tick) { // polstjärna: stor ljus fyruddig stjärna med blinkande strålar
     const x = Math.round(o.x), y = Math.round(o.y), L = 6 + (tick >> 2) % 2;
     g.fillStyle = C.lblue; for (let i = -L; i <= L; i++) { g.fillRect(x + i, y, 1, 1); g.fillRect(x, y + i, 1, 1); }
@@ -348,7 +349,7 @@ window.startGame = function () {
     let s, last = performance.now(), tick = 0, best = 0, newBest = false;
     try { best = Number(localStorage.getItem('lab.highscore')) || 0; } catch { } // sparas i WebViewns lokala lagring
 
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0 }; sfx.start(); }
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, level: 1, lvStart: 0, msg: 'LEVEL 1', msgT: 2.5 }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;
@@ -419,7 +420,7 @@ window.startGame = function () {
             for (const o of s.obs) if (!o.hit && o.kind !== 'sun' && Math.hypot(o.x - b.x, o.y - b.y) < o.r + (o.kind === 'satellite' ? 4 : 0) + (b.big ? 4 : 1)) {
                 b.y = -99; // skottet förbrukas mot alla hinder; satelliter, tefat, små stenar och (med stora skott) planeter går sönder
                 if (o.kind === 'satellite' || o.kind === 'ufo' || (o.kind === 'asteroid' && o.r <= SMALL_ROCK)) destroy(o);
-                else if (o.kind === 'planet' && b.big) { // bara stora skott biter på planeter
+                else if (o.kind === 'planet' && (b.big || o.small)) { // stora skott biter på planeter; slutsträckans små planeter tål även vanliga skott
                     o.hp = (o.hp ?? Math.floor((o.r - 12) / 2) + 2) - 1; // radie 12–13: 2 skott ... 20–21: 6 skott
                     o.flash = 0.1;
                     if (o.hp > 0) { tone('square', 300, 150, 0.08, 0.1); break; }
@@ -434,14 +435,19 @@ window.startGame = function () {
             if (!o.hit && o.kind !== 'sun' && o.y < s.y && xs().some(sx => Math.abs(o.x - sx) < o.r + (o.kind === 'satellite' ? 6 : 2))) destroy(o);
         }
         s.obs = s.obs.filter(o => !o.hit);
-        s.speed = Math.min(MAX_SPEED, 50 + s.dist / 40); // farten ökar med sträckan, upp till en gräns
+        const ld = s.dist - s.lvStart, ending = ld >= LEVEL_LEN; // sträcka på denna bana
+        if (ending && !s.ended) { s.ended = true; s.msg = 'LEVEL ' + s.level + ' CLEAR'; s.msgT = 2.5; sfx.milestone(); }
+        if (ld >= LEVEL_LEN + END_LEN) { s.level++; s.lvStart = s.dist; s.ended = false; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start(); }
+        s.msgT -= dt;
+        s.speed = ending ? s.speed + (END_SPEED - s.speed) * Math.min(1, dt * 1.5) // bromsar mjukt in på slutsträckan
+            : Math.min(MAX_SPEED, 50 + ld / 40); // farten ökar med sträckan, upp till en gräns
         const before = s.dist;
         s.dist += s.speed * dt;
         if (Math.floor(s.dist / 500) > Math.floor(before / 500)) sfx.milestone();
         s.x = Math.max(5, Math.min(W - 5 - (s.twin > 0 ? TWIN_DX : 0), s.x + dir * 70 * dt));
         s.y = Math.max(16, Math.min(H - 8, s.y + vdir * 55 * dt)); // gräns så skeppet aldrig lämnar bild
         s.next -= dt;
-        if (s.next <= 0) { s.obs.push(spawn()); s.next = (28 + Math.random() * 30) / s.speed; }
+        if (s.next <= 0) { s.obs.push(spawn(ending)); s.next = (28 + Math.random() * 30) / s.speed; }
         for (const o of s.obs) {
             if (o.kind === 'ufo') { // sicksackar i sidled, vänder vid kanten en gång, sedan flyger det iväg
                 o.phase += dt * 4; o.x += o.vx * dt; o.y = 35 + Math.sin(o.phase) * 10;
@@ -561,6 +567,7 @@ window.startGame = function () {
             }
         }
         drawHud();
+        if (s.msgT > 0 && !s.dead && tick % 30 < 22) text(g, s.msg, W / 2, 70, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { align: 'center', shadow: C.black });
         if (s.dead) {
             g.drawImage(PANEL, 0, 76);
             g.fillStyle = C.lblue; g.fillRect(0, 76, W, 1); g.fillRect(0, 137, W, 1);

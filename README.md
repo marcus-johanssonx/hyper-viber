@@ -10,7 +10,7 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 
 - **Steer:** arrow keys left/right, and up/down to move forward and back. The ship can never leave the screen. On touch screens, use the direction pad below the game.
 - **Touch buttons:** shown on touch screens. They hide as soon as you use the keyboard, and come back when you touch the screen.
-- **Shoot:** press space. On touch screens, hold the FIRE button for automatic fire.
+- **Shoot:** press space. On touch screens, hold the FIRE button for automatic fire. In world 3 the ship fires almost twice as fast.
 - **Smart bomb:** press Enter, or tap the BOMB button (or the bomb icons in the top right). It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
 - Dodge the obstacles, which depend on the level (see Levels). The game speeds up the further you fly, up to a top speed.
 
@@ -75,7 +75,7 @@ World 3 enemies:
 
 | Enemy | Hits | Behaviour |
 |---|---|---|
-| Spore pod | 1 | Drifts down slowly and bursts into 4 slow spores when shot. The spores are harmless for a moment, then deadly; they can be shot (no bonus). |
+| Spore pod | 1 | Drifts down slowly and bursts into 4 slow spores when shot. The spores are deadly right at the burst but get less dangerous the further they travel, and vanish after about 30 pixels. They can be shot (no bonus). |
 | Bio-drone | 2 | Small beetle craft that always flies in formation: a V of 5, a snake of 6 in a sine wave, or a pincer of 3 from each side that closes in on the middle |
 | Leech | 1 | Homes in on your ship. It does not kill: it latches on ("SHAKE!") and slows your sideways movement until you shake it off by steering left and right, or the twin ship or a smart bomb removes it |
 | Jelly sentinel | 3 | Sways down and leaves a deadly stinging trail that shots pass through. Invulnerable (also to the laser) while it glows white |

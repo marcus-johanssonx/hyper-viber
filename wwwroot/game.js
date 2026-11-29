@@ -164,6 +164,7 @@ const BIO_PARTS = { // bitar när värld 3:s varelser sprängs
     mimic: [[C.yellow, 2, 2], [C.orange, 2, 2], [C.white, 1, 2], [C.red, 1, 1], ...SPARKS],
     sting: [[C.cyan, 1, 1]],
 };
+const SPORE_RANGE = 30; // sporens livslängd som sträcka från sprängningen: hitboxen krymper från 4 till 1 px
 const ghost = o => o.kind === 'sun' || o.kind === 'meteor' || o.kind === 'sting'; // skott och laser går rakt igenom
 const glowing = o => o.kind === 'jelly' && Math.sin(o.phase * 0.5) > 0.3; // manetvakten är osårbar medan den lyser
 
@@ -461,8 +462,9 @@ function drawObstacle(g, o, tick) {
     } else if (o.kind === 'sting') { // sticksspår efter manetvakten: flimrande nässelceller
         g.fillStyle = (tick + x) % 6 < 3 ? C.cyan : C.lblue; g.fillRect(x, y, 1, 2);
     } else if (o.kind === 'spore') {
-        g.fillStyle = C.lgreen; g.fillRect(x - 1, y - 1, 3, 3);
-        g.fillStyle = tick % 8 < 4 ? C.purple : C.green; g.fillRect(x, y, 1, 1);
+        const near = o.d < SPORE_RANGE * 0.6; // blekare och mindre långt från sprängningen
+        g.fillStyle = near ? C.lgreen : C.green; if (near) g.fillRect(x - 1, y - 1, 3, 3); else g.fillRect(x, y, 1, 1);
+        if (near) g.fillStyle = tick % 8 < 4 ? C.purple : C.green; g.fillRect(x, y, 1, 1);
     } else if (o.kind === 'mimic' && !o.open) {
         drawSun(g, o, tick); // ser ut som en vanlig gul sol tills skeppet kommer nära
     } else if (BIO_PARTS[o.kind]) { // sporkapsel, drönare, igel, manetvakt, avslöjad mimic
@@ -550,7 +552,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         if (BIO_PARTS[o.kind]) {
             breakApart(o, s.debris, BIO_PARTS[o.kind]);
             if (o.kind !== 'spore' && o.kind !== 'sting') sfx.squelch(); // annars blir en smart bomb en ljudvägg
-            if (o.kind === 'pod') for (const vx of [-18, 18]) for (const vy of [-18, 18]) s.obs.push({ kind: 'spore', x: o.x, y: o.y, r: 2, vx, vy, hp: 1, safe: 0.4 }); // spricker i 4 långsamma sporer, ofarliga en kort stund så att man hinner väja
+            if (o.kind === 'pod') for (const vx of [-18, 18]) for (const vy of [-18, 18]) s.obs.push({ kind: 'spore', x: o.x, y: o.y, r: 2, vx, vy, hp: 1, d: 0 }); // spricker i 4 långsamma sporer: dödliga vid sprängningen, ofarligare ju längre bort de kommit
             return;
         }
         if (o.kind === 'ufo') { s.inv = 10; breakApart(o, s.debris, UFO_PARTS); sfx.ufoDown(); return; }
@@ -610,7 +612,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         if (s.dead || s.outro || s.cool > 0) return;
         if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); if (s.boss && s.boss.y > 0 && xs().some(sx => Math.abs(s.boss.x - sx) < (s.boss.ufo ? 14 : BOSS_HW - 1))) hitBoss(4); return; } // laser ersätter vanliga skott
         for (const sx of xs()) for (const vx of s.spread > 0 ? [-60, 0, 60] : [0]) s.shots.push({ x: sx, y: s.y - 8, vx, big: s.big > 0 }); // röd sol: framåt + snett åt sidorna
-        s.cool = 0.2; (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
+        s.cool = world() === 3 ? 0.11 : 0.2; // värld 3: nästan dubbel eldhastighet (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
     };
     reset();
     const unlock = () => audio(); // startmelodin spelas av reset() när spelet börjar
@@ -778,8 +780,8 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             if (o.kind === 'satellite' && (o.x < 8 || o.x > W - 8)) o.vx = -o.vx;
             const rr = o.r + (o.kind === 'satellite' ? 4 : 0) + 2; // hitbox: lite förlåtande
             // odödlig (s.inv > 0): flyger rakt igenom hindren
-            if (o.safe > 0) o.safe -= dt;
-            else if (s.inv <= 0 && Math.hypot(o.x - s.x, o.y - (s.y - 2)) < rr) {
+            if (o.kind === 'spore') { o.d += Math.hypot(o.vx, o.vy) * dt; if (o.d >= SPORE_RANGE) { o.hit = true; continue; } } // sporen tynar ut och försvinner
+            if (s.inv <= 0 && Math.hypot(o.x - s.x, o.y - (s.y - 2)) < (o.kind === 'spore' ? 1 + 3 * (1 - o.d / SPORE_RANGE) : rr)) {
                 if (o.kind !== 'leech') { die(); return; }
                 if (!s.leech) { o.hit = true; s.leech = { dir: 0, n: 0 }; s.msg = 'SHAKE!'; s.msgT = 1.5; sfx.leech(); } // iglen dödar inte: den suger fast; en andra igel flyger förbi utan verkan
             }

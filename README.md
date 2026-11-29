@@ -8,9 +8,10 @@ The game can be installed as an app from the browser menu ("Install app" or "Add
 
 ## How to play
 
-- **Steer:** arrow keys left/right, and up/down to move forward and back. The ship can never leave the screen. On touch screens, put a finger anywhere and drag: the ship follows your finger's movement in every direction.
-- **Shoot:** press space. On touch screens, the ship fires automatically while your finger is on the screen.
-- **Smart bomb:** press Enter, or tap the bomb icons in the top right. It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
+- **Steer:** arrow keys left/right, and up/down to move forward and back. The ship can never leave the screen. On touch screens, use the direction pad below the game.
+- **Touch buttons:** shown on touch screens. They hide as soon as you use the keyboard, and come back when you touch the screen.
+- **Shoot:** press space. On touch screens, hold the FIRE button for automatic fire.
+- **Smart bomb:** press Enter, or tap the BOMB button (or the bomb icons in the top right). It destroys everything on the screen except your ship (the end boss only takes damage). You have 3 per game; the icons in the top right show how many are left.
 - Dodge asteroids, planets and satellites. The game speeds up the further you fly, up to a top speed.
 
 ### Scoring
@@ -22,7 +23,7 @@ You earn points for the distance you fly. Shooting things down gives bonus point
 | Small rock, satellite, small planet, flying saucer, alien, enemy UFO | +10 |
 | End boss | +100 |
 
-Your best score is saved in the browser as the high score.
+The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score makes the list, you enter a name of up to 3 characters.
 
 ### Power-ups
 
@@ -66,4 +67,4 @@ dotnet watch
 
 To test a specific level, add `?level=N` to the address, for example `?level=2`.
 
-The whole game lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.
+The game itself (graphics, sound and game logic) lives in `wwwroot/game.js` and is started from `Pages/Home.razor` via JS interop. The high score list is Blazor: `Services/HighscoreService.cs` stores the top 10 in localStorage, and `Components/HighscoreList.razor` shows the list and the name entry. The game calls back into C# (`OnPlay`, `OnGameOver`) through a `DotNetObjectReference`. On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) builds and publishes to GitHub Pages.

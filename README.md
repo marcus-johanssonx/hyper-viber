@@ -69,9 +69,9 @@ In world 4 (Asteroid Storm), weapon capsules come instead of the yellow sun, the
 4. **Black hole:** when the boss is destroyed, everything stops, a black hole opens and your ship is pulled into it.
 5. **Next level:** begins with the ship back at the start position.
 
-There are four worlds, and they repeat: levels 1, 5, 9 … are world 1, levels 2, 6, 10 … world 2, levels 3, 7, 11 … world 3, the Bio-Mechanical Nebula, and levels 4, 8, 12 … world 4, the Asteroid Storm.
+There are four worlds, and they repeat: levels 1, 5, 9 … are world 1, Planet Rush; levels 2, 6, 10 … world 2, Alien Void; levels 3, 7, 11 … world 3, the Bio-Mechanical Nebula; and levels 4, 8, 12 … world 4, the Asteroid Storm. The world's name is shown under "LEVEL N" when a level starts.
 
-| | World 1 | World 2 | World 3: Bio-Mechanical Nebula | World 4: Asteroid Storm |
+| | World 1: Planet Rush | World 2: Alien Void | World 3: Bio-Mechanical Nebula | World 4: Asteroid Storm |
 |---|---|---|---|---|
 | Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars | Dark purple nebula with purple and green veins that pulse slowly, and a low heartbeat that speeds up through the level | Dark space with streaking stars and faint glowing brown and red dust |
 | Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors | Spore pods first, then bio-drone formations, leeches, jelly sentinels and up to two mimics | Burning rocks of different sizes with glowing lava craters and a flame trail. Some come in diagonally and bounce off the edges, some sway in waves. Halfway through, "METEOR STORM": rocks come more often, faster and more often diagonally or in waves |

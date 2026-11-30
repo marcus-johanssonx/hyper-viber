@@ -149,7 +149,8 @@ const PLANET_RAMPS = [
 const SMALL_ROCK = 6; // stenar med radie 5–6 kan skjutas sönder, 7–9 tål skott
 const ROCK_RAMPS =[[C.black, C.dgrey, C.grey, C.lgrey], [C.black, C.brown, C.orange, C.lgrey], [C.black, C.brown, C.red, C.orange]]; // 2 = brinnande sten i värld 4
 const WEAPONS = { double: [C.orange, C.yellow, 'D'], spread: [C.red, C.lred, 'S'], heavy: [C.blue, C.cyan, 'H'] }; // värld 4:s vapenkapslar: [mörk, ljus, bokstav]
-const FLAME = [C.yellow, C.orange, C.orange, C.red]; // brinnande stenars eldsvans, närmast stenen först
+const WORLD_NAMES = ['PLANET RUSH', 'ALIEN VOID', 'BIO-MECHANICAL NEBULA', 'ASTEROID STORM']; // visas under LEVEL N; typsnittet saknar J, Q och Z
+const FLAME =[C.yellow, C.orange, C.orange, C.red]; // brinnande stenars eldsvans, närmast stenen först
 const MAGMA_R = 18, MAGMA_HP = 60; // Magma Titan: radie och träffar
 const MAGMA_PARTS = [[C.brown, 4, 3], [C.brown, 3, 3], [C.dgrey, 3, 2], [C.red, 3, 2], [C.orange, 3, 3], [C.orange, 2, 2], [C.yellow, 2, 2], [C.yellow, 1, 1], [C.white, 1, 1], ...SPARKS, ...SPARKS];
 
@@ -1044,6 +1045,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         if (!s.dead) for (let k = 0; k < s.bombs; k++) { const bx = W - 7 - k * 7; disc(g, bx, 17, 2, C.grey); g.fillStyle = C.lgrey; g.fillRect(bx - 1, 16, 1, 1); g.fillStyle = tick % 8 < 4 ? C.yellow : C.orange; g.fillRect(bx + 2, 14, 1, 1); g.fillStyle = C.lgrey; g.fillRect(bx + 1, 15, 1, 1); } // en ikon per kvarvarande smart bomb
         if (s.boss && !s.dead) { g.fillStyle = C.dgrey; g.fillRect(30, 22, 100, 2); g.fillStyle = C.red; g.fillRect(30, 22, Math.ceil(100 * s.boss.hp / s.boss.max), 2); }
         if (s.msgT > 0 && !s.dead && tick % 30 < 22) text(g, s.msg, W / 2, 70, r => CYCLE[(r + (tick >> 2)) % CYCLE.length], { align: 'center', shadow: C.black });
+        if (s.msgT > 0 && !s.dead && s.msg === 'LEVEL ' + s.level) text(g, WORLD_NAMES[world() - 1], W / 2, 80, C.lgrey, { align: 'center', shadow: C.black }); // världens namn under banans nummer, blinkar inte
         if (s.dead) {
             g.drawImage(PANEL, 0, 28); // upptill: highscore-listan visas under
             g.fillStyle = C.lblue; g.fillRect(0, 28, W, 1); g.fillRect(0, 89, W, 1);

@@ -26,7 +26,18 @@
     </div>
     <script src="game.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-    <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
+    <script>
+        navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+        // Ny version har tagit över (skipWaiting): ladda om så att den syns direkt, men aldrig mitt i ett spel
+        // eller medan namn/inställningar fylls i. Utan tidigare controller är det första besöket, inte en uppdatering.
+        if (navigator.serviceWorker.controller) {
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                const idle = () => document.querySelector('.hs') && !document.getElementById('hs-name') && !document.getElementById('settings');
+                const tryReload = () => idle() ? location.reload() : setTimeout(tryReload, 1000);
+                tryReload();
+            });
+        }
+    </script>
 </body>
 
 </html>

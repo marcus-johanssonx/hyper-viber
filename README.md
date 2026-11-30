@@ -189,7 +189,7 @@ One-time setup for production:
 3. Add `CLOUDFLARE_API_TOKEN` (with Workers and D1 edit rights) and `CLOUDFLARE_ACCOUNT_ID` as secrets in the GitHub repository.
 4. After the first deploy, put the Worker address (`https://space-viber-api.<subdomain>.workers.dev/`) in `ApiUrl` in `wwwroot/appsettings.json`.
 
-The app is a PWA: `manifest.webmanifest` and the service worker make it installable and playable offline. The service worker only caches files in published Release builds (`service-worker.published.js`); during development it does nothing.
+The app is a PWA: `manifest.webmanifest` and the service worker make it installable and playable offline. The service worker only caches files in published Release builds (`service-worker.published.js`); during development it does nothing. A new version takes over as soon as it is installed (`skipWaiting`), and `index.html` then reloads the page automatically, but only on the start or game over screen, never during a game or while a name or settings are being entered.
 
 On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) first tests, migrates and deploys the API, then runs the app tests, builds and publishes to GitHub Pages. If a test fails, nothing is published.
 

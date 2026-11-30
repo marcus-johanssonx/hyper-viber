@@ -475,7 +475,7 @@ describe('banor', () => {
     });
 });
 
-describe('tre världar', () => {
+describe('fyra världar', () => {
     // Vilka hinder dyker upp på en bana; sträckan hålls vid 'at' så att banan inte tar slut
     function kinds(level, at = 0, seconds = 20) {
         const g = loadGame({ search: '?level=' + level, seed: 3 }).start().safe();
@@ -485,18 +485,22 @@ describe('tre världar', () => {
     }
     const BIO = ['pod', 'drone', 'leech', 'jelly', 'mimic'];
 
-    test('världarna går runt: bana 4 är värld 1, bana 5 värld 2, bana 6 värld 3', () => {
-        for (const level of [1, 4, 7]) {
+    test('världarna går runt: bana 4 är värld 4, bana 5 värld 1, bana 6 värld 2, bana 7 värld 3', () => {
+        for (const level of [1, 5, 9]) {
             const seen = kinds(level, 0, 10);
             assert.ok(seen.has('planet') && !seen.has('alien') && !BIO.some(k => seen.has(k)), `bana ${level}`);
         }
-        for (const level of [2, 5]) {
+        for (const level of [2, 6]) {
             const seen = kinds(level, 0, 10);
             assert.ok(seen.has('alien') && !seen.has('planet') && !BIO.some(k => seen.has(k)), `bana ${level}`);
         }
-        for (const level of [3, 6]) {
+        for (const level of [3, 7]) {
             const seen = kinds(level, 0, 10);
             assert.ok(seen.has('pod') && !seen.has('planet') && !seen.has('alien') && !seen.has('meteor') && !seen.has('asteroid'), `bana ${level}`);
+        }
+        for (const level of [4, 8]) {
+            const seen = kinds(level, 0, 10);
+            assert.ok(seen.has('asteroid') && !seen.has('planet') && !seen.has('alien') && !BIO.some(k => seen.has(k)), `bana ${level}`);
         }
     });
 
@@ -524,15 +528,16 @@ describe('tre världar', () => {
         assert.ok(seen.has('pod') && seen.has('drone'));
     });
 
-    test('bossen i bana 4 är insektsskeppet igen och bana 5 har UFO-bossen', () => {
-        for (const [level, ufo] of [[4, false], [5, true], [6, false]]) {
+    test('bana 4 har Magma Titan, bana 5 insektsskeppet igen och bana 6 UFO-bossen', () => {
+        for (const [level, ufo, magma] of [[4, false, true], [5, false, false], [6, true, false]]) {
             const g = calm({ search: '?level=' + level });
             g.s.dist = 3000; g.run(0.05);
             assert.equal(g.s.boss.ufo, ufo, `bana ${level}`);
+            assert.equal(g.s.boss.magma, magma, `bana ${level}`);
         }
     });
 
-    test('efter bana 3 kommer bana 4 med värld 1 igen', () => {
+    test('efter bana 3 kommer bana 4 med asteroidstormen', () => {
         const g = calm({ search: '?level=3' });
         g.s.dist = 3000; g.run(0.05);
         g.s.inv = 1e9; g.s.boss.hp = 1;
@@ -541,7 +546,8 @@ describe('tre världar', () => {
         assert.equal(g.s.level, 4);
         g.s.next = 0;
         g.run(0.05);
-        assert.ok(!['pod', 'drone', 'leech', 'jelly'].includes(g.s.obs[0].kind));
+        assert.equal(g.s.obs[0].kind, 'asteroid');
+        assert.equal(g.s.obs[0].ramp, 2, 'brinnande sten');
     });
 
     test('hjärtslaget hörs bara i värld 3 och blir snabbare under banan', () => {
@@ -746,6 +752,228 @@ describe('värld 3: formationer', () => {
         g.s.obs.push(...p);
         g.run(3);
         assert.ok(p.every(d => d.x > 40 && d.x < 120), `nära mitten: ${p.map(d => Math.round(d.x))}`);
+    });
+});
+
+describe('värld 4: asteroidstormen', () => {
+    const level4 = () => { const g = calm({ search: '?level=4' }); g.s.inv = 1e9; return g; };
+    const still = (g, o) => Object.assign(o, { vy: -g.s.speed }); // står still på skärmen
+    const burning = (x, y, r, hp) => ({ ...rock(x, y, r), ramp: 2, hp, vy: 0 });
+    const fireOnce = g => { g.key(' '); g.key(' ', 'keyup'); };
+
+    test('bara brinnande stenar (och power-ups); några snett och några i vågor', () => {
+        const g = loadGame({ search: '?level=4', seed: 3 }).start().safe();
+        const rocks = new Set(), other = new Set();
+        g.run(30, () => { for (const o of g.s.obs) if (o.kind === 'asteroid' && o.ramp === 2) rocks.add(o); else other.add(o.kind); g.s.dist = g.s.lvStart + 2000; });
+        assert.deepEqual([...other].filter(k => k !== 'sun' && k !== 'ufo'), []);
+        assert.ok([...rocks].some(o => o.vx !== 0), 'snett');
+        assert.ok([...rocks].some(o => o.x0 !== undefined), 'i vågor');
+        assert.ok([...rocks].every(o => o.r >= 4 && o.r <= 10));
+    });
+
+    test('små brinnande stenar tål 1 träff, stora upp till 3', () => {
+        const g = level4();
+        const small = shootAt(g, still(g, burning(g.s.x, g.s.y - 40, 5, 1)));
+        assert.ok(small.hit);
+        assert.equal(g.s.bonus, 10);
+        const big = still(g, burning(g.s.x, g.s.y - 60, 9, 3));
+        g.s.obs.push(big);
+        for (let i = 0; i < 2; i++) { fireOnce(g); g.run(0.5); }
+        assert.ok(!big.hit && big.hp === 1, 'två träffar räcker inte');
+        fireOnce(g); g.run(0.5);
+        assert.ok(big.hit);
+    });
+
+    test('halvvägs börjar meteorstormen: meddelande och tätare stenar', () => {
+        const g = loadGame({ search: '?level=4', seed: 3 }).start().safe();
+        const count = at => {
+            const seen = new Set();
+            g.run(30, () => { for (const o of g.s.obs) if (o.kind === 'asteroid') seen.add(o); g.s.dist = g.s.lvStart + at; });
+            return seen.size;
+        };
+        const field = count(1400);
+        assert.equal(g.s.storm, false);
+        g.s.dist = g.s.lvStart + 1500; g.run(1 / 60);
+        assert.equal(g.s.msg, 'METEOR STORM');
+        const storm = count(1600);
+        assert.ok(storm > field * 1.25, `${field} -> ${storm}`);
+    });
+
+    test('rättvist: det finns alltid en lucka bred nog för skeppet nära skeppets rad', () => {
+        for (const seed of [1, 2, 3]) {
+            const g = loadGame({ search: '?level=4', seed }).start().safe();
+            g.run(50, () => {
+                const iv = g.s.obs.filter(o => o.kind === 'asteroid' && Math.abs(o.y - g.s.y) < 12).map(o => [o.x - o.r - 3, o.x + o.r + 3]).sort((a, b) => a[0] - b[0]);
+                let x = 5, gap = 0;
+                for (const [a, b] of iv) { gap = Math.max(gap, a - x); x = Math.max(x, b); }
+                gap = Math.max(gap, 160 - 5 - x);
+                assert.ok(gap >= 14, `seed ${seed}: största luckan ${gap.toFixed(1)} px vid sträcka ${Math.round(g.s.dist)}`);
+                return !!g.s.boss;
+            });
+        }
+    });
+
+    test('vapenkapslar ersätter gul sol, röd sol och kristall i värld 4, men inte i andra världar', () => {
+        const g = level4();
+        Object.assign(g.s, { sunNext: 0, redNext: 0, laserNext: 0 }); g.run(1 / 60);
+        assert.deepEqual(Array.from(g.s.obs.filter(o => o.kind === 'sun'), o => o.weapon).sort(), ['double', 'heavy', 'spread']);
+        assert.ok(!g.s.obs.some(o => o.red || o.laser));
+        const g1 = calm();
+        Object.assign(g1.s, { sunNext: 0, redNext: 0, laserNext: 0 }); g1.run(1 / 60);
+        assert.ok(!g1.s.obs.some(o => o.weapon));
+    });
+
+    test('dubbelkanon ger två parallella skott, spridning fem; ett nytt vapen ersätter det förra och varar 10 s', () => {
+        const g = level4();
+        g.s.obs.push(powerup(g.s, { weapon: 'double' })); g.run(1 / 60);
+        assert.equal(g.s.wpn, 'double');
+        assert.ok(g.s.wpnT > 9.9);
+        g.key(' ');
+        assert.deepEqual(Array.from(g.s.shots, b => [b.x - g.s.x, b.vx]), [[-2, 0], [2, 0]]);
+        g.run(0.3); g.s.shots = [];
+        g.s.obs.push(powerup(g.s, { weapon: 'spread' })); g.run(1 / 60);
+        assert.equal(g.s.wpn, 'spread');
+        g.key(' ');
+        assert.deepEqual(Array.from(g.s.shots, b => b.vx).sort((a, b) => a - b), [-80, -40, 0, 40, 80]);
+        g.run(10.1); g.s.shots = [];
+        g.key(' ');
+        assert.equal(g.s.shots.length, 1, 'vanligt skott när tiden är slut');
+    });
+
+    test('vapnet försvinner vid ny omgång efter GAME OVER', () => {
+        const g = level4();
+        Object.assign(g.s, { wpn: 'heavy', wpnT: 8, inv: 0 });
+        g.s.obs.push(burning(g.s.x, g.s.y - 2, 5, 1));
+        g.run(0.1, () => g.s.dead);
+        g.run(1);
+        g.key(' ');
+        assert.equal(g.s.dead, false);
+        assert.deepEqual([g.s.wpn, g.s.wpnT], [null, 0]);
+    });
+
+    test('brinnande stenar som kommer snett studsar mot kanterna', () => {
+        const g = level4();
+        const o = burning(150, 60, 5, 1); o.vx = 40;
+        g.s.obs.push(o);
+        g.run(0.5);
+        assert.ok(o.vx < 0 && o.x < 160 - 5);
+    });
+
+    test('tvillingen skjuter samma vapen', () => {
+        const g = level4();
+        Object.assign(g.s, { wpn: 'double', wpnT: 10, twin: 10 });
+        g.key(' ');
+        assert.equal(g.s.shots.length, 4);
+    });
+
+    test('tung laser: går igenom stenar den spränger och gör 4 i skada på bossen', () => {
+        const g = level4();
+        Object.assign(g.s, { wpn: 'heavy', wpnT: 1e9 });
+        const a = still(g, burning(g.s.x, g.s.y - 30, 5, 1)), b = still(g, burning(g.s.x, g.s.y - 70, 9, 3));
+        g.s.obs.push(a, b);
+        fireOnce(g); g.run(1);
+        assert.ok(a.hit && b.hit, 'båda stenarna sprängs av samma bult');
+        g.s.shots = []; // bulten är kvar på skärmen och skulle annars träffa bossen när den kommer
+        g.s.dist = 3000; g.run(0.05);
+        g.run(8, () => g.s.boss.y >= 40);
+        g.s.boss.cool = 99;
+        hitBoss(g);
+        assert.equal(g.s.boss.hp, 56);
+    });
+
+    describe('Magma Titan', () => {
+        function titan() {
+            const g = level4();
+            g.s.dist = 3000; g.run(0.05);
+            g.run(8, () => g.s.boss.y >= 40);
+            Object.assign(g.s.boss, { atk: 0, rain: null, charge: 0 }); g.s.ebul = []; // den hann attackera på vägen ner; börja om från första attacken
+            return [g, g.s.boss];
+        }
+
+        test('kommer med eget namn och 60 träffar', () => {
+            const g = level4();
+            g.s.dist = 3000; g.run(0.05);
+            assert.equal(g.s.msg, 'MAGMA TITAN');
+            assert.equal(g.s.boss.hp, 60);
+            assert.equal(g.s.boss.max, 60);
+        });
+
+        test('attackerar i tur och ordning: lavaskur, meteorregn, kärnöverladdning', () => {
+            const [g, bo] = titan();
+            bo.cool = 0; g.s.ebul = []; g.run(1 / 60);
+            assert.equal(g.s.ebul.length, 5, 'lavaskur med 5 klumpar i fas 1');
+            assert.ok(g.s.ebul.every(e => e.lava && e.vy > 0));
+
+            bo.cool = 0; const before = g.s.obs.length; g.run(1 / 60);
+            assert.equal(bo.rain.length, 3, 'meteorregn med 3 stenar i fas 1');
+            assert.equal(g.s.obs.length, before, 'varning först');
+            g.run(0.7);
+            assert.equal(bo.rain, null);
+            assert.ok(g.s.obs.filter(o => o.ramp === 2).length >= 3);
+
+            bo.cool = 0; g.s.ebul = []; g.run(1 / 60);
+            assert.ok(bo.charge > 0, 'laddar');
+            const x0 = bo.x;
+            g.run(1);
+            assert.equal(g.s.ebul.length, 0, 'inga skott medan den laddar');
+            assert.equal(bo.x, x0, 'står still medan den laddar');
+            g.run(0.3);
+            assert.equal(g.s.ebul.length, 9, 'ring av 12 med en lucka på 3');
+        });
+
+        test('kärnöverladdningens lucka ligger snett nedåt på andra sidan om skeppet', () => {
+            const [g, bo] = titan();
+            for (const side of [-1, 1]) {
+                g.s.x = bo.x + side * 30; bo.atk = 2; bo.cool = 0; g.s.ebul = [];
+                g.run(1.3, () => g.s.ebul.length > 0);
+                const gap = Math.PI / 2 + side * 0.7; // cos > 0 är åt höger: skepp till vänster ger lucka nere till höger
+                const nearest = Math.min(...g.s.ebul.map(e => { const d = Math.abs(Math.atan2(e.vy, e.vx) - gap) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); }));
+                assert.ok(nearest > 0.9, `skepp på sidan ${side}: närmaste klump ${nearest.toFixed(2)} rad från luckan`);
+            }
+        });
+
+        test('kärnöverladdning med skeppet tätt intill bossen: luckan hamnar där skeppet är', () => {
+            const [g, bo] = titan();
+            bo.vx = 0; g.s.x = bo.x - 15; g.s.y = bo.y + 25; bo.atk = 2; bo.cool = 0; g.s.ebul = [];
+            g.run(1.3, () => g.s.ebul.length > 0);
+            const toShip = Math.atan2(25, -15);
+            const nearest = Math.min(...g.s.ebul.map(e => { const d = Math.abs(Math.atan2(e.vy, e.vx) - toShip) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); }));
+            assert.ok(nearest > 0.9, `närmaste klump ${nearest.toFixed(2)} rad från skeppet`);
+        });
+
+        test('fas 2 vid 2/3 och fas 3 vid 1/3: fler klumpar och kortare paus', () => {
+            const [g, bo] = titan();
+            for (const [hp, phase, n, msg] of [[39, 2, 7, 'PHASE 2'], [19, 3, 9, 'CRITICAL!']]) {
+                bo.hp = hp; bo.atk = 0; bo.cool = 0; g.s.ebul = []; g.run(1 / 60);
+                assert.equal(bo.phase, phase);
+                assert.equal(g.s.msg, msg);
+                assert.equal(g.s.ebul.length, n);
+                assert.equal(bo.cool, [2.2, 1.6, 1.1][phase - 1]);
+            }
+        });
+
+        test('lavaklumpar dödar skeppet', () => {
+            const [g, bo] = titan();
+            g.s.inv = 0; bo.cool = 99;
+            g.s.ebul = [{ x: g.s.x, y: g.s.y - 10, vx: 0, vy: 60, lava: true }];
+            g.run(1, () => g.s.dead);
+            assert.equal(g.s.dead, true);
+        });
+
+        test('besegrad: +500, stor explosion, svart hål och bana 5 är värld 1 igen', () => {
+            const [g, bo] = titan();
+            bo.hp = 1; bo.cool = 99;
+            const bonus = g.s.bonus;
+            hitBoss(g);
+            assert.equal(g.s.boss, null);
+            assert.equal(g.s.bonus - bonus, 500);
+            assert.ok(g.s.debris.length > 50);
+            assert.equal(g.s.msg, 'LEVEL 4 CLEAR');
+            g.run(10, () => !g.s.outro);
+            assert.equal(g.s.level, 5);
+            g.s.next = 0; g.run(0.05);
+            assert.notEqual(g.s.obs[0].ramp, 2, 'inga brinnande stenar i värld 1');
+        });
     });
 });
 

@@ -32,8 +32,10 @@ You earn points for the distance you fly. Shooting things down gives bonus point
 |--------|-------|
 | Small rock, satellite, small planet, flying saucer, alien, enemy UFO | +10 |
 | Spore pod, bio-drone, leech (also when shaken off), jelly sentinel, mimic | +10 |
+| Burning rock (world 4) | +10 |
 | Spores, stinging trail | 0 |
 | End boss | +100 |
+| Magma Titan (world 4 end boss) | +500 |
 
 The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score makes the list, you enter a name of up to 3 characters.
 
@@ -51,23 +53,41 @@ Power-ups float down the screen in a wavy path. Fly into one to pick it up. A me
 
 Power-ups stack, so a yellow sun and a red sun together give big spread shots.
 
+In world 4 (Asteroid Storm), weapon capsules come instead of the yellow sun, the red sun and the crystal. A capsule is a blinking box with a letter. Each weapon lasts 10 s, and picking up a new capsule replaces the current weapon. The twin ship fires the same weapon.
+
+| Capsule | Weapon |
+|---------|--------|
+| Orange **D** | Double Cannon: two parallel shots |
+| Red **S** | Spread Shot: five shots fanning out forward |
+| Blue **H** | Heavy Laser: a slow, thick bolt that does 4 damage and flies on through the rocks it destroys. Fires more slowly. |
+
 ### Levels
 
 1. **The level:** fly a set distance (about 40 seconds) while the speed increases.
 2. **End of the level:** the ship slows down and only small obstacles appear. Power-ups keep coming.
-3. **End boss:** glides in and patrols from side to side. It takes 40 hits (big shots count double, laser hits count four times, a smart bomb counts ten). A red bar shows its health.
+3. **End boss:** glides in and patrols from side to side. It takes 40 hits (60 for the Magma Titan; big shots count double, laser hits and Heavy Laser bolts count four times, a smart bomb counts ten). A red bar shows its health.
 4. **Black hole:** when the boss is destroyed, everything stops, a black hole opens and your ship is pulled into it.
 5. **Next level:** begins with the ship back at the start position.
 
-There are three worlds, and they repeat: levels 1, 4, 7 … are world 1, levels 2, 5, 8 … world 2, and levels 3, 6, 9 … world 3, the Bio-Mechanical Nebula.
+There are four worlds, and they repeat: levels 1, 5, 9 … are world 1, levels 2, 6, 10 … world 2, levels 3, 7, 11 … world 3, the Bio-Mechanical Nebula, and levels 4, 8, 12 … world 4, the Asteroid Storm.
 
-| | World 1 | World 2 | World 3: Bio-Mechanical Nebula |
-|---|---|---|---|
-| Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars | Dark purple nebula with purple and green veins that pulse slowly, and a low heartbeat that speeds up through the level |
-| Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors | Spore pods first, then bio-drone formations, leeches, jelly sentinels and up to two mimics |
-| What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 | Everything except the stinging trail (see the enemy table below) |
-| End of the level | Small rocks, small planets (normal shots break them in two hits) and satellites | Small rocks and aliens | Spore pods and a few drones; the heartbeat gets louder |
-| End boss | Large insect-like warship, nose down, announced by a brass fanfare: purple armour plates, curved jaws, swept wings with blinking green lights and a pulsing red core. The cyan cannon pods on its wing tips fire aimed shots at you, and it can be hit anywhere across its wings | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line | For now the insect-like warship from world 1 (the Void Queen is planned) |
+| | World 1 | World 2 | World 3: Bio-Mechanical Nebula | World 4: Asteroid Storm |
+|---|---|---|---|---|
+| Background | Blue nebula, stars streak past at high speed | Completely black with small twinkling stars | Dark purple nebula with purple and green veins that pulse slowly, and a low heartbeat that speeds up through the level | Dark space with streaking stars and faint glowing brown and red dust |
+| Obstacles | Rocks, planets and satellites | Rocks, aliens, enemy UFOs and burning meteors | Spore pods first, then bio-drone formations, leeches, jelly sentinels and up to two mimics | Burning rocks of different sizes with glowing lava craters and a flame trail. Some come in diagonally and bounce off the edges, some sway in waves. Halfway through, "METEOR STORM": rocks come more often, faster and more often diagonally or in waves |
+| What can be shot down | Small rocks and satellites; planets need big shots | Everything except meteors: rocks take one hit, green aliens 2, red aliens and enemy UFOs 3 | Everything except the stinging trail (see the enemy table below) | All rocks: small ones take 1 hit, bigger ones 2–3 |
+| End of the level | Small rocks, small planets (normal shots break them in two hits) and satellites | Small rocks and aliens | Spore pods and a few drones; the heartbeat gets louder | Small burning rocks |
+| End boss | Large insect-like warship, nose down, announced by a brass fanfare: purple armour plates, curved jaws, swept wings with blinking green lights and a pulsing red core. The cyan cannon pods on its wing tips fire aimed shots at you, and it can be hit anywhere across its wings | Large UFO, announced by an eerie sound, that charges (a blinking red aim line) and then fires a laser beam straight down; move aside when you see the aim line | For now the insect-like warship from world 1 (the Void Queen is planned) | **Magma Titan** (see below) |
+
+The **Magma Titan** is a giant cracked meteor with lava glowing through the cracks and a pulsing core. It rumbles in while the screen shakes, then patrols from side to side and takes turns with three attacks:
+
+| Attack | What happens | How to dodge |
+|---|---|---|
+| Lava Burst | A fan of lava blobs sprayed downward | Move between the blobs |
+| Meteor Rain | Small burning rocks from the top or the sides; blinking yellow marks show first where they will come in | Move away from the marks or shoot the rocks (1 hit) |
+| Core Overload | The core blinks white and a dotted ring grows around the boss while it stands still, then a ring of lava bursts out | The ring has a wide gap diagonally downward on the side away from you; move into it. If you are right next to the boss, the gap is where you are |
+
+It has three phases. At 2/3 health ("PHASE 2") and 1/3 ("CRITICAL!") the pauses between attacks get shorter and the attacks get more blobs and rocks. In the last phase the cracks and core flicker faster and more sparks fly. When it is destroyed it bursts in a large lava explosion and you get +500.
 
 Aliens home in on your ship, enemy UFOs zigzag down, and meteors streak in diagonally; shots pass straight through meteors, so dodge them.
 
@@ -91,7 +111,7 @@ Requires the .NET 11 SDK.
 dotnet watch
 ```
 
-To test a specific level, add `?level=N` to the address, for example `?level=3` for world 3.
+To test a specific level, add `?level=N` to the address, for example `?level=3` for world 3 or `?level=4` for the Asteroid Storm.
 
 ### Architecture
 

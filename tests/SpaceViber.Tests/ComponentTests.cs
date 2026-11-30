@@ -47,7 +47,7 @@ public class HighscoreListTests : BunitContext
     }
 
     [Theory]
-    [InlineData("abcd", "ABC")]   // versaler, max 3 tecken
+    [InlineData("abcdefghi", "ABCDEFGH")]   // versaler, max 8 tecken
     [InlineData("a-b", "AB")]     // bara bokstäver och siffror
     [InlineData("  ", "???")]     // tomt namn
     public void Name_entry_cleans_name(string typed, string expected)

@@ -36,7 +36,8 @@ Features to build and things to fix. Move an item to "Done" (with the date) when
 ## Known limitations
 
 - Vibration only works on Android; iPhone browsers do not support it.
-- The high score list and settings are saved per browser and device, not shared between devices.
+- Settings are saved per browser and device, not shared between devices.
+- The shared high score list cannot be fully protected against cheating: the game runs in the browser, so a crafted request with a plausible score is accepted. The API only rejects implausible scores and limits how often an IP can post.
 
 ## Done
 

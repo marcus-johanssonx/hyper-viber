@@ -125,18 +125,46 @@ The game itself (graphics, sound and real-time game logic) is plain JavaScript i
 | `Pages/Home.razor` | The only page: canvas, touch buttons, high score list and settings. Keeps the page state (start screen, playing, game over) |
 | `Components/HighscoreList.razor` | Top 10 list and name entry, shown over the canvas |
 | `Components/SettingsPanel.razor` | Settings panel; every change is saved right away |
-| `Services/HighscoreService.cs` | Stores the top 10 in localStorage (moves an old single record into the list) |
+| `Services/HighscoreService.cs` | Shows the shared top 10 from the API; always keeps a local copy in localStorage and falls back to it offline. Scores that could not be sent are queued and retried on the next load |
+| `wwwroot/appsettings.json` | `ApiUrl`: address of the high score API. Empty means a local list only |
+| `api/` | Cloudflare Worker with a D1 (SQLite) database for the shared high score list (see below) |
 | `Services/SettingsService.cs` | Stores the settings in localStorage and passes them to the game |
 | `wwwroot/css/app.css` | Layout of the canvas, touch buttons and the panels over the game |
 
 JS interop goes both ways:
 
 - **C# to JavaScript:** `Home.razor` calls `startGame(dotnetRef, best)` once after the first render, and `SettingsService` calls `applySettings` whenever the settings change. The services read and write localStorage through `IJSRuntime`.
-- **JavaScript to C#:** the game calls `OnPlay`, `OnGameOver(score, level)` and `OnOpenSettings` on `Home.razor` through the `DotNetObjectReference`.
+- **JavaScript to C#:** the game calls `OnPlay`, `OnGameOver(score, level, durationMs)` and `OnOpenSettings` on `Home.razor` through the `DotNetObjectReference`. `durationMs` is the playing time, which the API uses to reject implausible scores.
+
+### High score API
+
+The shared list is a small Cloudflare Worker (`api/src/index.ts`) with a D1 database. Players give a name of up to 3 letters; there are no accounts.
+
+| Endpoint | Does |
+|----------|------|
+| `GET /api/scores` | Top 10 as `[{name, score, level, date}]` |
+| `POST /api/scores` | Body `{name, score, level, durationMs, clientId}`. Returns `{rank}` (0-based, or -1 if outside the top 10). `clientId` is a GUID per score: a resend of the same score returns 200 with its rank instead of a duplicate |
+
+The game runs entirely in the browser, so cheating cannot be fully prevented. The API makes it harder: it validates the name and numbers, rejects scores that are too high for the playing time (422), allows at most 5 scores per minute per IP (429; the IP is stored only as a salted hash), and only answers CORS requests from GitHub Pages and `localhost`.
+
+Run it locally (Node.js 22 or later):
+
+```powershell
+cd api; npm ci; npx wrangler d1 migrations apply space-viber --local; npm run dev
+```
+
+`dotnet watch` then uses `http://localhost:8787/` from `wwwroot/appsettings.Development.json`.
+
+One-time setup for production:
+
+1. Create a Cloudflare account, then run `npx wrangler d1 create space-viber` in `api/` and put the `database_id` in `api/wrangler.toml`.
+2. Run `npx wrangler secret put IP_SALT` with a random string.
+3. Add `CLOUDFLARE_API_TOKEN` (with Workers and D1 edit rights) and `CLOUDFLARE_ACCOUNT_ID` as secrets in the GitHub repository.
+4. After the first deploy, put the Worker address (`https://space-viber-api.<subdomain>.workers.dev/`) in `ApiUrl` in `wwwroot/appsettings.json`.
 
 The app is a PWA: `manifest.webmanifest` and the service worker make it installable and playable offline. The service worker only caches files in published Release builds (`service-worker.published.js`); during development it does nothing.
 
-On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) runs the tests, then builds and publishes to GitHub Pages. If a test fails, nothing is published.
+On every push to `main`, GitHub Actions (`.github/workflows/pages.yml`) first tests, migrates and deploys the API, then runs the app tests, builds and publishes to GitHub Pages. If a test fails, nothing is published.
 
 ### Tests
 
@@ -150,7 +178,12 @@ dotnet test tests/SpaceViber.Tests
 node --test tests/js/game.test.mjs
 ```
 
+```powershell
+cd api; npm test
+```
+
 - `tests/SpaceViber.Tests`: xUnit and bUnit tests for the services and Razor components. bUnit's fake JS runtime stands in for `localStorage` and the game.
+- `api/test`: Vitest tests for the Worker, run inside the Workers runtime with a local D1 database (`@cloudflare/vitest-plugin`).
 - `tests/js`: tests for the game logic, using Node's built-in test runner without extra packages. `harness.mjs` runs `game.js` with a fake browser (canvas, Web Audio, events) and simulated time, and `startGame` returns a small handle to the game state for the tests.
 
 To measure coverage, add `--collect "XPlat Code Coverage"` to `dotnet test`, or `--experimental-test-coverage` to `node --test`.

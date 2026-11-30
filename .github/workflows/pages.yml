@@ -15,7 +15,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Worker-API:t för den gemensamma highscore-listan: testas, migreras och publiceras före sidan
+  api:
+    runs-on: ubuntu-latest
+    env: # på jobbnivå så att stegets if kan läsa dem
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Test API (Worker och D1)
+        run: npm test
+      # Hoppas över tills Cloudflare är uppsatt (se README), så att sidan ändå publiceras
+      - name: Migrera D1 och publicera Workern
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm run deploy
+
   build:
+    needs: api
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

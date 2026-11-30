@@ -44,7 +44,7 @@
     bool showSettings;
     IReadOnlyList<HighscoreEntry> entries = [];
     int highlight = -1;
-    (int Score, int Level)? pending; // placering som väntar på namn
+    (int Score, int Level, int DurationMs)? pending; // placering som väntar på namn
     DotNetObjectReference<Home>? self;
 
     protected override async Task OnInitializedAsync() => entries = await Highscores.GetAsync();
@@ -57,6 +57,11 @@
         var best = entries.Count > 0 ? entries[0].Score : 0;
         try { await JS.InvokeVoidAsync("startGame", self, best); await Settings.ApplyAsync(); }
         catch (JSException ex) { Console.Error.WriteLine($"Spelet kunde inte starta: {ex.Message}"); }
+
+        // Gemensamma listan först när spelet redan går: ett långsamt nät ska inte hålla upp starten
+        await Highscores.RefreshAsync();
+        entries = await Highscores.GetAsync();
+        StateHasChanged();
     }
 
     // Anropas från game.js när ett nytt spel börjar
@@ -77,17 +82,17 @@
 
     // Anropas från game.js när skeppet kraschar
     [JSInvokable]
-    public async Task OnGameOver(int score, int level)
+    public async Task OnGameOver(int score, int level, int durationMs)
     {
         mode = Mode.Over; highlight = -1;
-        pending = await Highscores.QualifiesAsync(score) ? (score, level) : null;
+        pending = await Highscores.QualifiesAsync(score) ? (score, level, durationMs) : null;
         StateHasChanged();
     }
 
     async Task SaveName(string name)
     {
         if (pending is not { } p) return;
-        highlight = await Highscores.AddAsync(name, p.Score, p.Level);
+        highlight = await Highscores.AddAsync(name, p.Score, p.Level, p.DurationMs);
         entries = await Highscores.GetAsync();
         pending = null;
     }

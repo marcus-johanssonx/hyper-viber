@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using SpaceViber.Components;
 using SpaceViber.Pages;
 using SpaceViber.Services;
@@ -121,7 +122,7 @@ public class HomeTests : BunitContext
     public HomeTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddScoped<HighscoreService>();
+        Services.AddScoped(sp => new HighscoreService(sp.GetRequiredService<IJSRuntime>())); // utan server: bara lokal lista
         Services.AddScoped<SettingsService>();
     }
 
@@ -157,7 +158,7 @@ public class HomeTests : BunitContext
         Stored(("AAA", 900));
         var cut = Render<Home>();
         await cut.InvokeAsync(() => cut.Instance.OnPlay());
-        await cut.InvokeAsync(() => cut.Instance.OnGameOver(500, 2));
+        await cut.InvokeAsync(() => cut.Instance.OnGameOver(500, 2, 60_000));
 
         cut.Find("#hs-name").Input("zed");
         cut.Find("form").Submit();
@@ -173,7 +174,7 @@ public class HomeTests : BunitContext
     public async Task Game_over_with_zero_score_shows_list_without_name_entry()
     {
         var cut = Render<Home>();
-        await cut.InvokeAsync(() => cut.Instance.OnGameOver(0, 1));
+        await cut.InvokeAsync(() => cut.Instance.OnGameOver(0, 1, 1_000));
         Assert.Empty(cut.FindAll("#hs-name"));
         Assert.NotNull(cut.Find(".hs-over"));
     }

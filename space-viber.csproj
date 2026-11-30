@@ -15,12 +15,14 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- Testerna ligger i samma mapp men hör inte till appen -->
+  <!-- Testerna och Worker-API:t ligger i samma mapp men hör inte till appen -->
   <ItemGroup>
     <Compile Remove="tests/**" />
     <Content Remove="tests/**" />
     <None Remove="tests/**" />
     <EmbeddedResource Remove="tests/**" />
+    <Content Remove="api/**" />
+    <None Remove="api/**" />
   </ItemGroup>
 
   <ItemGroup>

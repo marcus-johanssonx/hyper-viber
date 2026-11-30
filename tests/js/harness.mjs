@@ -48,8 +48,11 @@ export function loadGame({ search = '', seed = 1, best = 0, dotnet = true } = {}
     }
 
     const classes = new Set();
+    const screen = ctx2d(); // spelets canvas: räknar hur ofta hela skärmen fylls (= rensas) inför varje bildruta
+    let clears = 0;
+    screen.fillRect = (x, y, w, h) => { if (x === 0 && y === 0 && w === 160 && h === 200) clears++; };
     const canvas = Object.assign(new Listeners(), {
-        getContext: ctx2d, setPointerCapture: noop,
+        getContext: () => screen, setPointerCapture: noop,
         getBoundingClientRect: () => ({ left: 0, top: 0, width: 160, height: 200 }),
     });
     const button = k => {
@@ -86,6 +89,7 @@ export function loadGame({ search = '', seed = 1, best = 0, dotnet = true } = {}
     const api = {
         game, win, tones, vibrations, calls, classes, buttons, destinations, ids,
         get s() { return game.state; },
+        get clears() { return clears; },
         // Simulera tid i steg om 1/60 s; stannar tidigare om until() blir sann
         run(seconds, until) { for (let i = 0; i < seconds * 60; i++) { now += 1000 / 60; raf(now); if (until?.()) return true; } return false; },
         key(key, type = 'keydown') { win.dispatch(type, ev({ key })); },

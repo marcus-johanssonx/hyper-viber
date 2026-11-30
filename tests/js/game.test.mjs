@@ -61,6 +61,13 @@ describe('start och omstart', () => {
         assert.equal(g.game.mode, 'play');
     });
 
+    test('skärmen rensas varje bildruta under spelet, annars blir allt kvar som streck', () => {
+        const g = calm();
+        const before = g.clears;
+        g.run(1);
+        assert.ok(g.clears - before >= 59, `rensades ${g.clears - before} gånger på 60 bildrutor`);
+    });
+
     test('krasch avslutar spelet, vibrerar och skickar poäng och bana till Razor', () => {
         const g = calm();
         g.s.obs.push(rock(g.s.x, g.s.y - 2));

@@ -939,7 +939,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
 
     function draw() {
         const inv = s.inv > 0 && !s.dead;
-        g.save(); if (s.boss?.magma && s.boss.y < 0 && !s.dead) // bara medan den glider in över kanten, knappt 2 s g.translate((tick >> 1) % 2 ? 1 : -1, 0); // skärmen skakar när Magma Titan kommer
+        g.save(); if (s.boss?.magma && s.boss.y < 0 && !s.dead) g.translate((tick >> 1) % 2 ? 1 : -1, 0); // skärmen skakar när Magma Titan kommer, bara medan den glider in över kanten (knappt 2 s)
         drawBackground(inv, s.dead ? 0 : s.speed);
         for (const o of s.obs) drawObstacle(g, o, tick);
         for (const d of s.debris) {

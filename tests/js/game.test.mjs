@@ -1006,13 +1006,25 @@ describe('smart bomb', () => {
         assert.deepEqual([...g.vibrations.at(-1)], [80, 40, 160]);
     });
 
-    test('3 bomber per spel, nya banor ger inga fler', () => {
+    test('3 bomber, sedan tar de slut; ny bana fyller på till högst 3', () => {
         const g = calm();
         for (let i = 0; i < 4; i++) g.key('Enter');
         assert.equal(g.s.bombs, 0);
         g.s.obs.push(rock(30, 50));
         g.key('Enter');
         assert.ok(!g.s.obs[0].hit);
+        g.s.dist = 3000; g.run(0.05);
+        g.s.inv = 1e9; g.s.boss.hp = 1;
+        hitBoss(g);
+        g.run(10, () => !g.s.outro);
+        assert.equal(g.s.level, 2);
+        assert.equal(g.s.bombs, 3, 'påfyllt');
+        g.key('Enter');
+        g.s.dist = g.s.lvStart + 3000; g.run(0.05);
+        g.s.boss.hp = 1;
+        hitBoss(g);
+        g.run(10, () => !g.s.outro);
+        assert.equal(g.s.bombs, 3, 'aldrig fler än 3');
     });
 
     test('bossen tar 10 i skada och dess skott försvinner', () => {

@@ -619,7 +619,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         o.sc = Math.min(1, d / 40); o.rot += dt * (2 + (1 - o.sc) * 10);
         if (d < 1 || o.t > 9) { // nästa bana
             s.outro = null; s.obs = []; s.x = W / 2; s.y = H - 24;
-            s.level++; s.lvStart = s.dist; s.ended = false; s.storm = false; s.metNext = 3; s.mimics = 0; s.mimicNext = 10; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start();
+            s.level++; s.lvStart = s.dist; s.ended = false; s.storm = false; s.bombs = 3; /* ny bana fyller på smarta bomber, högst 3 */ s.metNext = 3; s.mimics = 0; s.mimicNext = 10; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start();
         }
     }
     const world = () => (s.level - 1) % 4 + 1; // 1: nebulosa och planeter, 2: svart rymd med aliens, 3: biomekaniska nebulosan, 4: asteroidstormen

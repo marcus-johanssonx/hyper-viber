@@ -13,6 +13,7 @@ public record HighscoreEntry(string Name, int Score, int Level, DateTime Date);
 public class HighscoreService(IJSRuntime js, HttpClient? api = null)
 {
     public const int MaxEntries = 10;
+    public const int NameRanks = 3; // bara de tre bästa får skriva sitt namn
     const string Key = "lab.highscores";
     const string OldKey = "lab.highscore"; // tidigare sparades bara ett rekord
     const string PendingKey = "lab.highscores.pending"; // resultat som inte kom fram till servern
@@ -86,7 +87,7 @@ public class HighscoreService(IJSRuntime js, HttpClient? api = null)
         await GetAsync();
         return score > 0 && (Fits(local) || (shared is not null && Fits(shared)));
 
-        bool Fits(List<HighscoreEntry> list) => list.Count < MaxEntries || score > list[^1].Score;
+        bool Fits(List<HighscoreEntry> list) => list.Count < NameRanks || score > list[NameRanks - 1].Score;
     }
 
     /// <summary>Lägger till en placering och returnerar dess plats (0-baserad) i den visade listan, eller -1.</summary>

@@ -50,7 +50,7 @@ body.btn-always #pad { display: flex; }
 .hs-entry { display: flex; flex-direction: column; align-items: center; gap: .8em; }
 .hs-new { color: #bfce72; }
 .hs-entry input {
-    width: 8ch; margin-left: .5em; font: inherit; font-size: 1.6em; text-transform: uppercase; text-align: center; letter-spacing: .2em;
+    width: calc(8ch + 8 * .2em); margin-left: .5em; font: inherit; font-size: 1.6em; text-transform: uppercase; text-align: left; letter-spacing: .2em;
     color: #fff; background: #352879; border: 2px solid #a59bff; padding: .1em;
 }
 .hs-entry button { font: inherit; color: #fff; background: #6c5eb5; border: 2px solid #a59bff; border-radius: 6px; padding: .3em 1.4em; }

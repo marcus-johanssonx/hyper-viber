@@ -37,7 +37,7 @@ You earn points for the distance you fly. Shooting things down gives bonus point
 | End boss | +100 |
 | Magma Titan (world 4 end boss) | +500 |
 
-The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score makes the list, you enter a name of up to 3 characters.
+The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score is in the top 3, you enter a name of up to 3 characters.
 
 ### Power-ups
 
@@ -159,7 +159,7 @@ How `HighscoreService` uses the two lists:
 | Moment | What happens |
 |--------|--------------|
 | Page load | The local list is read from localStorage and the game starts right away with the local record as HI. Only then are queued scores sent and the shared top 10 fetched (3 s timeout each); the list on screen switches to the shared one when it arrives |
-| Game over | The name prompt appears if the score fits on the shared list **or** the local list, so the local list stays up to date as a fallback |
+| Game over | The name prompt appears if the score is in the top 3 of the shared list **or** the local list, so the local list stays up to date as a fallback |
 | Name entered | The score is always saved locally first, then posted with a new `clientId`. The highlighted row is the rank from the server; if the server cannot be reached, the local list is shown with the score highlighted there, and the score is queued |
 | Server unreachable | The local list is shown. Queued scores are sent once on the next page load; rejected ones (4xx) are dropped, others (429, 5xx, network errors) stay in the queue |
 

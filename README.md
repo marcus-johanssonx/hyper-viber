@@ -140,6 +140,33 @@ JS interop goes both ways:
 
 The shared list is a small Cloudflare Worker (`api/src/index.ts`) with a D1 database. Players give a name of up to 3 letters; there are no accounts.
 
+```
+ Browser (GitHub Pages)                                  Cloudflare
+┌─────────────────────────────────────────────┐        ┌───────────────────────┐
+│ game.js ──OnGameOver(score, level, ms)──┐   │        │ Worker                │
+│                                         ▼   │  HTTPS │  GET  /api/scores     │
+│ Home.razor ──► HighscoreService ────────────┼───────►│  POST /api/scores     │
+│                    │                        │        │        │              │
+│                    ▼                        │        │        ▼              │
+│              localStorage                   │        │   D1 (SQLite)         │
+│  lab.highscores          (local top 10)     │        │   table scores        │
+│  lab.highscores.pending  (unsent scores)    │        └───────────────────────┘
+└─────────────────────────────────────────────┘
+```
+
+How `HighscoreService` uses the two lists:
+
+| Moment | What happens |
+|--------|--------------|
+| Page load | The local list is read from localStorage and the game starts right away with the local record as HI. Only then are queued scores sent and the shared top 10 fetched (3 s timeout each); the list on screen switches to the shared one when it arrives |
+| Game over | The name prompt appears if the score fits on the shared list **or** the local list, so the local list stays up to date as a fallback |
+| Name entered | The score is always saved locally first, then posted with a new `clientId`. The highlighted row is the rank from the server; if the server cannot be reached, the local list is shown with the score highlighted there, and the score is queued |
+| Server unreachable | The local list is shown. Queued scores are sent once on the next page load; rejected ones (4xx) are dropped, others (429, 5xx, network errors) stay in the queue |
+
+The HI value in the game is the local record, so the new-record sound marks a personal best, not a world record.
+
+`ApiUrl` in `wwwroot/appsettings.json` selects the server (`appsettings.Development.json` points to `wrangler dev` on `localhost:8787`); if it is empty, only the local list is used.
+
 | Endpoint | Does |
 |----------|------|
 | `GET /api/scores` | Top 10 as `[{name, score, level, date}]` |

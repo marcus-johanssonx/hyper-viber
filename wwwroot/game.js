@@ -584,7 +584,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
     best = initialBest || 0; // listan sparas av HighscoreService (C#)
 
     const START_LEVEL = Math.max(1, parseInt(new URLSearchParams(location.search).get('level')) || 1); // test: ?level=2 börjar på bana 2
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, wpn: null, wpnT: 0, storm: false, bombs: 3, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null, mimics: 0, mimicNext: 10, beat: 0, leech: null }; sfx.start(); }
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, wpn: null, wpnT: 0, storm: false, bombs: 3, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null, mimics: 0, mimicNext: 10, beat: 0, leech: null, startAt: performance.now() }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;
@@ -670,7 +670,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         buzz(300);
         s.dead = true; s.deadAt = performance.now(); newBest = score() > best;
         if (newBest) best = score();
-        sfx.crash(); notify('OnGameOver', score(), s.level);
+        sfx.crash(); notify('OnGameOver', score(), s.level, Math.round(s.deadAt - s.startAt)); // speltiden låter servern rimlighetskontrollera poängen
     }
     function hitBoss(dmg) {
         const b = s.boss; b.hp -= dmg; b.flash = 0.08;

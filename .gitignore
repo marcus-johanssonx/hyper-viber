@@ -4,3 +4,5 @@ obj/
 *.user
 TestResults/
 .claude/worktrees/
+api/node_modules/
+api/.wrangler/

@@ -67,10 +67,11 @@ describe('start och omstart', () => {
         g.run(0.1);
         assert.equal(g.s.dead, true);
         assert.deepEqual(g.vibrations, [300]);
-        const [method, score, level] = g.calls.at(-1);
+        const [method, score, level, durationMs] = g.calls.at(-1);
         assert.equal(method, 'OnGameOver');
         assert.ok(score > 0);
         assert.equal(level, 1);
+        assert.ok(Number.isInteger(durationMs) && durationMs > 0,'speltiden i ms skickas med');
         assert.equal(g.game.best, score); // nytt rekord blir HI direkt
     });
 
@@ -414,6 +415,7 @@ describe('banor', () => {
         g.run(10, () => g.s.dead);
         assert.equal(g.s.dead, true);
         assert.equal(g.calls.at(-1)[0], 'OnGameOver');
+        assert.ok(g.calls.at(-1)[3] > 0, 'speltiden skickas med');
     });
 
     test('bossen i bana 1 kommer med en mässingsfanfar i stället för tefatets tjut', () => {

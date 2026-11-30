@@ -100,7 +100,7 @@ public class HighscoreServiceTests : BunitContext
     public async Task Add_sorts_descending_returns_position_and_saves()
     {
         var service = CreateService(Json(("AAA", 500), ("CCC", 100)));
-        var pos = await service.AddAsync("BBB", 300, 2);
+        var pos = await service.AddAsync("BBB", 300, 2, 60_000);
 
         Assert.Equal(1, pos);
         Assert.Equal(["AAA", "BBB", "CCC"], (await service.GetAsync()).Select(e => e.Name));
@@ -114,7 +114,7 @@ public class HighscoreServiceTests : BunitContext
     {
         var full = Enumerable.Range(1, HighscoreService.MaxEntries).Reverse().Select(i => ($"P{i}", i * 100)).ToArray();
         var service = CreateService(Json(full));
-        var pos = await service.AddAsync("TOP", 5000, 1);
+        var pos = await service.AddAsync("TOP", 5000, 1, 60_000);
 
         var list = await service.GetAsync();
         Assert.Equal(0, pos);
@@ -130,7 +130,7 @@ public class HighscoreServiceTests : BunitContext
         JSInterop.SetupVoid("localStorage.setItem", _ => true).SetException(new JSException("full"));
         var service = new HighscoreService(JSInterop.JSRuntime);
 
-        await service.AddAsync("AAA", 100, 1);
+        await service.AddAsync("AAA", 100, 1, 60_000);
         Assert.Single(await service.GetAsync());
     }
 }

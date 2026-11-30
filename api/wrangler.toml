@@ -1,0 +1,13 @@
+name = "space-viber-api"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+[vars]
+# Kommaseparerad lista; localhost med valfri port tillåts alltid för dotnet watch
+ALLOWED_ORIGINS = "https://marcus-johanssonx.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "space-viber"
+database_id = "d9096cb4-7776-4bf6-b530-315dfdb900a0"
+migrations_dir = "migrations"

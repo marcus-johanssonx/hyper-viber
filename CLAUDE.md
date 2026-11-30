@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 C64-style space shooter: Blazor WebAssembly PWA (.NET 11) wrapping a plain-JavaScript game. `README.md` documents gameplay, the file-by-file architecture and the JS interop contract; `BACKLOG.md` lists planned work and known issues (move items to "Done" with the date when merged to `main`).
 
+Version control is Git (not SVN); `main` is the default branch.
+
 ## Commands
 
 ```powershell

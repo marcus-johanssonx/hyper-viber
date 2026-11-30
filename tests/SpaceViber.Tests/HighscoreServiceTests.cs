@@ -79,7 +79,7 @@ public class HighscoreServiceTests : BunitContext
 
     [Theory]
     [InlineData(0, false)]   // noll poäng räknas aldrig
-    [InlineData(1, true)]    // listan är inte full
+    [InlineData(1, true)]    // färre än tre på listan
     public async Task Qualifies_when_list_not_full(int score, bool expected)
     {
         var service = CreateService(Json(("AAA", 500)));
@@ -87,9 +87,9 @@ public class HighscoreServiceTests : BunitContext
     }
 
     [Theory]
-    [InlineData(100, false)] // lika med sista platsen räcker inte
-    [InlineData(101, true)]
-    public async Task Full_list_requires_beating_last_place(int score, bool expected)
+    [InlineData(800, false)] // lika med tredjeplatsen räcker inte
+    [InlineData(801, true)]
+    public async Task Full_list_requires_beating_third_place(int score, bool expected)
     {
         var full = Enumerable.Range(1, HighscoreService.MaxEntries).Reverse().Select(i => ($"P{i}", i * 100)).ToArray();
         var service = CreateService(Json(full));

@@ -37,7 +37,7 @@ You earn points for the distance you fly. Shooting things down gives bonus point
 | End boss | +100 |
 | Magma Titan (world 4 end boss) | +500 |
 
-The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score is in the top 3, you enter a name of up to 3 characters.
+The 10 best scores are saved in the browser and shown on the start screen and after GAME OVER. If your score is in the top 3, you enter a name of up to 8 characters.
 
 ### Power-ups
 

@@ -138,7 +138,7 @@ JS interop goes both ways:
 
 ### High score API
 
-The shared list is a small Cloudflare Worker (`api/src/index.ts`) with a D1 database. Players give a name of up to 3 letters; there are no accounts.
+The shared list is a small Cloudflare Worker (`api/src/index.ts`) with a D1 database. Players give a name of up to 8 letters; there are no accounts.
 
 ```
  Browser (GitHub Pages)                                  Cloudflare

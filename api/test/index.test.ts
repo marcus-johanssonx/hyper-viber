@@ -47,7 +47,7 @@ describe('POST /api/scores', () => {
     });
 
     test.each([
-        ['för långt namn', { name: 'ABCD', score: 1, level: 1, durationMs: 1000 }],
+        ['för långt namn', { name: 'ABCDEFGHI', score: 1, level: 1, durationMs: 1000 }],
         ['mellanslag i namnet', { name: 'A B', score: 1, level: 1, durationMs: 1000 }],
         ['för hög nivå', { name: 'A', score: 1, level: 101, durationMs: 1000 }],
         ['för lång tid', { name: 'A', score: 1, level: 1, durationMs: 7 * 3600_000 }],

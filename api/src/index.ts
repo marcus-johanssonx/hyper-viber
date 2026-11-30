@@ -10,7 +10,7 @@ const MAX_DIST_PER_S = 110, MAX_BONUS_PER_S = 30, MAX_BOSS_BONUS = 600;
 const TOP = 10, RATE_LIMIT = 5; // per minut och IP
 const MAX_LEVEL = 100, MAX_DURATION_MS = 6 * 3600_000; // tak så att ett tillverkat anrop inte kan blåsa upp gränsen
 // HighscoreList.razor släpper igenom char.IsLetterOrDigit (versaler, men t.ex. ß saknar versal) och "???" för tomt namn
-const NAME = /^[\p{L}\p{N}?]{1,3}$/u;
+const NAME = /^[\p{L}\p{N}?]{1,8}$/u;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const json = (body: unknown, status: number, headers: HeadersInit) =>

@@ -7,7 +7,7 @@
             <div class="hs-new">NEW HIGHSCORE!</div>
             <label>
                 NAME
-                <input id="hs-name" @ref="input" maxlength="3" @bind="name" @bind:event="oninput"
+                <input id="hs-name" @ref="input" maxlength="8" @bind="name" @bind:event="oninput"
                        autocomplete="off" autocapitalize="characters" spellcheck="false" />
             </label>
             <button type="submit">OK</button>
@@ -51,7 +51,7 @@
 
     async Task Submit()
     {
-        var clean = new string(name.ToUpperInvariant().Where(char.IsLetterOrDigit).Take(3).ToArray());
+        var clean = new string(name.ToUpperInvariant().Where(char.IsLetterOrDigit).Take(8).ToArray());
         name = "";
         await OnName.InvokeAsync(clean.Length > 0 ? clean : "???");
     }

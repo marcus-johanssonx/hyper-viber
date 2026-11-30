@@ -40,7 +40,7 @@ body.btn-always #pad { display: flex; }
 .hs-over { top: 47%; bottom: 3%; }
 .hs-head { color: #67b6bd; letter-spacing: .15em; margin-bottom: .4em; }
 .hs ol { list-style: none; margin: 0; padding: 0; width: 86%; }
-.hs li { display: grid; grid-template-columns: 2.2em 3em 1fr 2.5em; line-height: 1.25; }
+.hs li { display: grid; grid-template-columns: 2.2em 8ch 1fr 2.5em; line-height: 1.25; }
 .hs li span:nth-child(3) { text-align: right; padding-right: .6em; }
 .hs li span:last-child { color: #959595; }
 .hs li.me { color: #bfce72; animation: hs-blink .5s steps(2) infinite; }
@@ -50,7 +50,7 @@ body.btn-always #pad { display: flex; }
 .hs-entry { display: flex; flex-direction: column; align-items: center; gap: .8em; }
 .hs-new { color: #bfce72; }
 .hs-entry input {
-    width: 3.4em; margin-left: .5em; font: inherit; font-size: 1.6em; text-transform: uppercase; text-align: center; letter-spacing: .2em;
+    width: 8ch; margin-left: .5em; font: inherit; font-size: 1.6em; text-transform: uppercase; text-align: center; letter-spacing: .2em;
     color: #fff; background: #352879; border: 2px solid #a59bff; padding: .1em;
 }
 .hs-entry button { font: inherit; color: #fff; background: #6c5eb5; border: 2px solid #a59bff; border-radius: 6px; padding: .3em 1.4em; }

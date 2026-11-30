@@ -80,10 +80,13 @@ public class HighscoreService(IJSRuntime js, HttpClient? api = null)
         }
     }
 
+    /// <summary>Platsar resultatet på den gemensamma eller den lokala listan? Den lokala ska hållas aktuell som reserv.</summary>
     public async Task<bool> QualifiesAsync(int score)
     {
-        var list = await GetAsync();
-        return score > 0 && (list.Count < MaxEntries || score > list[^1].Score);
+        await GetAsync();
+        return score > 0 && (Fits(local) || (shared is not null && Fits(shared)));
+
+        bool Fits(List<HighscoreEntry> list) => list.Count < MaxEntries || score > list[^1].Score;
     }
 
     /// <summary>Lägger till en placering och returnerar dess plats (0-baserad) i den visade listan, eller -1.</summary>

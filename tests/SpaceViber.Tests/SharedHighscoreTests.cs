@@ -61,6 +61,31 @@ public class SharedHighscoreTests : BunitContext
     }
 
     [Fact]
+    public async Task Score_that_only_fits_local_list_still_qualifies_and_is_saved_locally()
+    {
+        server.Top = [.. Enumerable.Range(1, HighscoreService.MaxEntries).Select(i => new HighscoreEntry("SRV", 20_000, 1, DateTime.Now))];
+        server.Rank = -1;
+        var service = CreateService(LocalJson(("LOC", 100)));
+        await service.RefreshAsync();
+
+        Assert.True(await service.QualifiesAsync(5_000));
+        Assert.Equal(-1, await service.AddAsync("ZED", 5_000, 1, 60_000)); // inte med på den gemensamma listan
+        var saved = JsonSerializer.Deserialize<List<HighscoreEntry>>((string)JSInterop.Invocations["localStorage.setItem"].Last(i => (string)i.Arguments[0]! == Key).Arguments[1]!)!;
+        Assert.Equal(["ZED", "LOC"], saved.Select(e => e.Name));
+    }
+
+    [Fact]
+    public async Task Score_that_fits_neither_list_does_not_qualify()
+    {
+        server.Top = [.. Enumerable.Range(1, HighscoreService.MaxEntries).Select(i => new HighscoreEntry("SRV", 20_000, 1, DateTime.Now))];
+        var local = Enumerable.Range(1, HighscoreService.MaxEntries).Select(i => ("LOC", 10_000)).ToArray();
+        var service = CreateService(LocalJson(local));
+        await service.RefreshAsync();
+
+        Assert.False(await service.QualifiesAsync(5_000));
+    }
+
+    [Fact]
     public async Task Falls_back_to_local_list_when_server_is_down()
     {
         server.Down = true;

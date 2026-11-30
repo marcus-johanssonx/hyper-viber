@@ -41,6 +41,7 @@ Features to build and things to fix. Move an item to "Done" (with the date) when
 
 ## Done
 
+- 2026-11-30: High score names can be up to 8 characters (was 3), in the entry field, the shared list API and the list layout.
 - 2026-11-30: Smart bombs are refilled to 3 at the start of each new level (never more than 3); before, you only had 3 per game.
 - 2026-11-30: World 4, the Asteroid Storm (level 4, 8, …): burning asteroids with a "METEOR STORM" second half, three world 4 weapons (Double Cannon, Spread Shot, Heavy Laser) and the end boss Magma Titan with three attacks and three phases. Worlds now cycle every four levels.
 - 2026-11-29: New end boss for odd levels: a larger insect-like warship in C64 style with cannon pods, blinking lights and a pulsing core, announced by its own brass fanfare.

@@ -44,7 +44,7 @@ const FONT = {
     F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101',
     L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100',
     R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010',
-    W: '101101111111101', X: '101101010101101', Y: '101101010010010', '!': '010010010000010', ':': '000010000010000',
+    W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', '!': '010010010000010', ':': '000010000010000',
     '-': '000000111000000',
 };
 function text(g, str, x, y, color, { scale = 1, align = 'left', shadow = null } = {}) {
@@ -134,7 +134,13 @@ const sfx = {
     breakup: () => { noise(0.4, 0.25); tone('square', 900, 120, 0.3, 0.1); },
     magma: () => { noise(1.5, 0.35); tone('sawtooth', 70, 30, 1.6, 0.14); tone('square', 55, 35, 1.4, 0.1, 0.3); }, // dovt muller: Magma Titan kommer eller byter fas
     storm: () => { noise(0.8, 0.2); tone('sawtooth', 300, 80, 0.6, 0.08); },
+    chime: () => [2093, 2637, 1568].forEach((f, i) => tone('triangle', f, f, 0.09, 0.08, i * 0.04)), // klirr när något går sönder i julvärlden
+    hoho: () => [196, 165, 147].forEach((f, i) => { tone('sawtooth', f, f * 0.8, 0.28, 0.13, i * 0.36); tone('square', f / 2, f * 0.4, 0.28, 0.08, i * 0.36); }), // HO HO HO
+    jingle: (n, dur, minor) => { const f = n === 'E' && minor ? 622 : NOTES[n]; tone('square', f, f, dur * 0.9, minor ? 0.05 : 0.035); tone('triangle', f / 4, f / 4, dur * 0.9, 0.07); }, // en ton av julbanans melodi med bas två oktaver under
 };
+// Jingle Bells (1857, fri), refrängen: ton + längd i åttondelar. I moll sänks bara E.
+const NOTES = { C: 523, D: 587, E: 659, F: 698, G: 784 };
+const JINGLE = 'E2 E2 E4 E2 E2 E4 E2 G2 C3 D1 E8 F2 F2 F3 F1 F2 E2 E2 E1 E1 E2 D2 D2 E2 D4 G4 E2 E2 E4 E2 E2 E4 E2 G2 C3 D1 E8 F2 F2 F3 F1 F2 E2 E2 E1 E1 G2 G2 F2 D2 C8'.split(' ');
 
 const SPARKS = [[C.yellow, 1, 1], [C.yellow, 1, 1], [C.white, 1, 1], [C.white, 1, 1], [C.orange, 1, 1], [C.yellow, 1, 1]];
 const SATELLITE_PARTS = [[C.lblue, 5, 3], [C.lblue, 5, 3], [C.lgrey, 3, 2], [C.lgrey, 2, 3], [C.yellow, 2, 2], [C.red, 1, 2], ...SPARKS];
@@ -147,12 +153,23 @@ const PLANET_RAMPS = [
     [C.black, C.blue, C.purple, C.lred],
 ];
 const SMALL_ROCK = 6; // stenar med radie 5–6 kan skjutas sönder, 7–9 tål skott
-const ROCK_RAMPS =[[C.black, C.dgrey, C.grey, C.lgrey], [C.black, C.brown, C.orange, C.lgrey], [C.black, C.brown, C.red, C.orange]]; // 2 = brinnande sten i värld 4
+const ROCK_RAMPS =[[C.black, C.dgrey, C.grey, C.lgrey], [C.black, C.brown, C.orange, C.lgrey], [C.black, C.brown, C.red, C.orange], [C.blue, C.lblue, C.cyan, C.white]]; // 2 = brinnande sten i värld 4, 3 = ismeteorit i värld 5
 const WEAPONS = { double: [C.orange, C.yellow, 'D'], spread: [C.red, C.lred, 'S'], heavy: [C.blue, C.cyan, 'H'] }; // värld 4:s vapenkapslar: [mörk, ljus, bokstav]
-const WORLD_NAMES = ['PLANET RUSH', 'ALIEN VOID', 'BIO-MECHANICAL NEBULA', 'ASTEROID STORM']; // visas under LEVEL N; typsnittet saknar J, Q och Z
+const WORLD_NAMES = ['PLANET RUSH', 'ALIEN VOID', 'BIO-MECHANICAL NEBULA', 'ASTEROID STORM', 'COSMIC CHRISTMAS']; // visas under LEVEL N; typsnittet saknar J och Q
 const FLAME =[C.yellow, C.orange, C.orange, C.red]; // brinnande stenars eldsvans, närmast stenen först
 const MAGMA_R = 18, MAGMA_HP = 60; // Magma Titan: radie och träffar
 const MAGMA_PARTS = [[C.brown, 4, 3], [C.brown, 3, 3], [C.dgrey, 3, 2], [C.red, 3, 2], [C.orange, 3, 3], [C.orange, 2, 2], [C.yellow, 2, 2], [C.yellow, 1, 1], [C.white, 1, 1], ...SPARKS, ...SPARKS];
+
+const SANTA_HW = 20, SANTA_HH = 17, SANTA_HP = 75, SANTA_Y = 44; // tomten: halv bredd och höjd, träffar, höjden han patrullerar på
+const SANTA_PARTS = [[C.green, 5, 3], [C.green, 4, 3], [C.lgreen, 3, 3], [C.red, 5, 4], [C.red, 4, 4], [C.red, 3, 3], [C.white, 4, 3], [C.white, 3, 3], [C.white, 1, 4], [C.red, 1, 4], [C.lblue, 3, 3], [C.purple, 3, 3], [C.yellow, 4, 1], [C.yellow, 3, 1], [C.lgrey, 5, 1], ...SPARKS, ...SPARKS];
+const XMAS_PARTS = { // bitar när värld 5:s hinder sprängs
+    flake: [[C.white, 1, 2], [C.white, 2, 1], [C.cyan, 1, 1], [C.cyan, 1, 1]],
+    deer: [[C.orange, 3, 2], [C.orange, 2, 2], [C.brown, 2, 2], [C.yellow, 1, 2], [C.yellow, 1, 2], [C.red, 1, 1]],
+    bauble: [[C.yellow, 2, 1], [C.white, 1, 1], [C.red, 2, 2], [C.lblue, 2, 2], [C.lred, 1, 2], ...SPARKS],
+};
+const deer = (x, y, extra) => ({ kind: 'deer', x, y, r: 5, vx: 0, vy: 0, hp: 2, ...extra });
+const alien = (x, extra) => { const tough = Math.random() < 0.4; return { kind: 'alien', x, y: -6, r: 5, vx: 0, vy: 40, hp: tough ? 3 : 2, tough, anim: Math.random() * 6, ...extra }; };
+const tinyFlake = (x, y, vx) => ({ kind: 'flake', tiny: true, x, y, r: 3, vx, vy: 0, hp: 1 });
 
 function breakApart(o, debris, parts) { // föremålet delas i bitar som snurrar iväg
     for (const [color, w, h] of parts) {
@@ -185,10 +202,19 @@ function formation(type) { // Bio-Drones flyger alltid i formation: 0 = V med 5,
 const burningRock = (x, y, r, extra) => ({ kind: 'asteroid', x, y, r, vx: 0, vy: 0, rot: Math.random() * 6, seed: Math.random() * 6, ramp: 2, hp: r <= SMALL_ROCK ? 1 : r <= 8 ? 2 : 3,
     craters: Array.from({ length: 2 }, () => [Math.random() * 6.28, Math.random() * r * 0.5, 1 + Math.random() * 1.5]), ...extra });
 
-// ending = banans slutsträcka: bara små hinder. w = värld 1–4. p = hur långt banan har kommit (0–1).
+// ending = banans slutsträcka: bara små hinder. w = värld 1–5. p = hur långt banan har kommit (0–1).
 // Kan ge en lista (formationer).
 function spawn(ending, w, p = 1) {
     const t = Math.random(), x = 10 + Math.random() * (W - 20), R = Math.random;
+    if (w === 5) { // julvärlden: ismeteoriter, snöflingor, julgranskulor, aliens i tomteluva och renspann
+        if (ending) return t < 0.5 ? burningRock(x, -5, 4 + Math.floor(R() * 2), { ramp: 3 }) : tinyFlake(x, -4, (R() - 0.5) * 20);
+        const x0 = 32 + R() * (W - 64), side = R() < 0.5 ? -1 : 1;
+        if (t < 0.36) { const r = 5 + Math.floor(R() * 5); return burningRock(x, -r, r, { ramp: 3, vy: R() * 20, vx: R() < 0.3 ? side * (12 + R() * 20) : 0 }); }
+        if (t < 0.6) return { kind: 'flake', x: x0, x0, y: -7, r: 6, vx: 0, vy: -10, hp: 2, phase: R() * 6 };
+        if (t < 0.75) return { kind: 'bauble', x, y: -7, r: 5, vx: side * (20 + R() * 25), vy: 0, hp: 2, color: Math.floor(R() * 3) };
+        if (t < 0.91) return alien(x, { hat: true });
+        return Array.from({ length: 5 }, (_, i) => deer(x0, -6 - i * 14, { x0, phase: -i * 0.5, ...(i === 0 && { rudolf: true, hp: 3 }) })); // renspann på led med Rudolf först
+    }
     if (w === 4) { // asteroidstormen: brinnande stenar, några snett eller i vågor; andra halvan (stormen) tätare, snabbare och vildare
         const storm = p >= 0.5, r = ending ? 4 + Math.floor(R() * 3) : 4 + Math.floor(R() * 7);
         const o = burningRock(x, -r, r, { vy: 10 + R() * (storm ? 40 : 25) });
@@ -205,7 +231,7 @@ function spawn(ending, w, p = 1) {
         return { kind: 'jelly', x: x0, x0, y: -8, r: 6, vx: 0, vy: 15, hp: 3, phase: R() * 6, drip: 0 };
     }
     if (w === 2 && t >= 0.5) {
-        if (t < 0.78 || ending) { const tough = R() < 0.4; return { kind: 'alien', x, y: -6, r: 5, vx: 0, vy: 40, hp: tough ? 3 : 2, tough, small: ending, anim: R() * 6 }; }
+        if (t < 0.78 || ending) return alien(x, { small: ending });
         const x0 = 30 + R() * (W - 60);
         return { kind: 'eufo', x: x0, x0, y: -6, r: 6, vx: 0, vy: -8, hp: 3, phase: R() * 6 };
     }
@@ -259,7 +285,7 @@ function asteroidFrames(o) { // ojämn klump med kratrar, 8 rotationsbilder
         return ramp(rmp, t, px, py);
     }));
 }
-let SHIP, SAT, UFO, PANEL, BIG_SHIP, BOSS, BOSS_UFO, EUFO, ALIENS, BIO, JELLY, MIMIC, MAGMA;
+let SHIP, SAT, UFO, PANEL, BIG_SHIP, BOSS, BOSS_UFO, EUFO, ALIENS, BIO, JELLY, MIMIC, MAGMA, SANTA, DEER, HAT, FLAKES, BAUBLES, GIFT, CANES, MOON, SLEIGH;
 const fromRows = (rows, pal) => sprite(rows[0].length, rows.length, (x, y) => pal[rows[y][x]] || null);
 const BOSS_LAMPS = []; // bossens vinglampor [dx, dy, ring] relativt mitten; blinkar när bossen ritas
 function bigShipSprite() { // detaljerat skepp för startsidan: skuggad kropp, cockpit, svepta vingar, kanoner, två motorer
@@ -281,6 +307,35 @@ function bigShipSprite() { // detaljerat skepp för startsidan: skuggad kropp, c
             return ramp([C.blue, C.lblue, C.lgrey], 0.8 - ax / 14 - (y - 17) / 40, px, y);
         }
         return null;
+    });
+}
+function santaSprite() { // tomten framifrån i sin raketsläde, nosen nedåt: luva, skägg, polkagriskanoner och grön släde med guldkant; mitten i (20, 17)
+    return sprite(41, 36, (px, y) => {
+        const x = px - 20, ax = Math.abs(x);
+        if ((x - 9) ** 2 + (y - 3) ** 2 <= 5) return C.white; // tofs
+        if (y >= 1 && y <= 8) { const cx = (8 - y) * 0.8, h = 1 + y * 0.8; if (Math.abs(x - cx) <= h) return ramp([C.red, C.red, C.lred], 0.6 - (x - cx) / h * 0.5, px, y); } // luva som lutar åt höger
+        if (y >= 9 && y <= 11 && ax <= 9) return y === 11 || ax === 9 ? C.lgrey : C.white; // luvans kant
+        if (y >= 12 && y <= 17 && ax <= 7) { // ansikte: arga ögonbryn, ögon, röd nos
+            if (y === 12 + (ax < 3 ? 1 : 0) && ax >= 2 && ax <= 5) return C.white;
+            if (y >= 13 && y <= 14 && (ax === 3 || ax === 4)) return C.black;
+            if (y >= 14 && y <= 15 && ax <= 1) return C.red;
+            if (y < 16 && ax < 7) return C.lred;
+        }
+        if (y >= 14 && y <= 28 && ax <= Math.min(9, 9 - (y - 19) * 0.9)) return y === 18 && ax <= 2 ? C.red : ramp([C.lgrey, C.white, C.white], 0.7 - x / 25 - (y % 4 === 0 ? 0.3 : 0), px, y); // skägg med mun
+        if (ax >= 16 && ax <= 19 && y >= 13 && y <= 29) return y >= 28 ? C.dgrey : (x + y & 3) < 2 ? C.red : C.white; // polkagriskanoner
+        if (y >= 17 && y <= 23 && ax <= 15) return ax >= 14 ? C.white : ramp([C.red, C.lred], 0.5 - x / 30, px, y); // röd rock med vita muddar
+        const hull = 18 - (y - 23) * 0.5;
+        if (y >= 24 && y <= 32 && ax <= hull) return y === 32 || ax > hull - 1 ? C.black : y <= 25 ? (y === 24 ? C.yellow : C.orange) : ramp([C.green, C.lgreen], 0.75 - ax / 30 - (y - 26) / 16, px, y); // släde med guldkant; svart kant syns mot norrskenet
+        if (y === 34 && ax <= 15 || (y === 33 && (ax === 6 || ax === 11)) || (ax === 16 && y >= 32 && y <= 33)) return C.lgrey; // medar
+        return null;
+    });
+}
+function auroraSprite() { // norrsken: ridåer av strålar som tonar från grönt nertill till lila upptill, glest ditherat så att hindren syns
+    return sprite(W, 100, (x, y) => {
+        const d = 78 + 14 * Math.sin(x * 0.045) + 6 * Math.sin(x * 0.11 + 2) - y; // höjd över ridåns nederkant
+        if (d < 0 || d > 62) return null;
+        const ray = 0.6 + 0.4 * Math.sin(x * 0.45 + 3 * Math.sin(x * 0.09));
+        return dith(x, y) + 0.47 < ray * (1 - d / 62) * 0.55 ? (d < 16 ? C.green : d < 36 ? C.blue : C.purple) : null;
     });
 }
 function makeSprites() {
@@ -398,6 +453,43 @@ function makeSprites() {
         if (crack < 0.3 + hot * 0.07 && d < edge - 1) return C.red; // glödande kant runt sprickan
         return ramp([C.black, C.brown, C.dgrey, C.grey], light(x / MR, y / MR), px, py);
     }));
+    // Värld 5: julvärlden
+    SANTA = santaSprite();
+    const DEER_TOP = ['a.a.....a.a', '.aa.....aa.', '..aa...aa..', '...bbbbb...', '.bbkbbbkbb.', '...bbbbb...', '....BnB....', '...rryrr...'];
+    DEER = [['...bb.bb...', '..bb...bb..', '..h.....h..'], ['...bbbbb...', '....b.b....', '....h.h....']].map(legs => // ren rakt framifrån; två bilder för galoppen
+        fromRows([...DEER_TOP, ...legs], { a: C.yellow, b: C.orange, B: C.lgrey, k: C.white, n: C.black, r: C.green, y: C.yellow, h: C.grey }));
+    HAT = fromRows(['...rrr.w', '..rrrrrr', '.rrrrr..', 'wwwwwww.'], { r: C.red, w: C.white });
+    FLAKES = [6, 2].map(n => sprite(n * 2 + 1, n * 2 + 1, (px, py) => { // [stor, liten] snöflinga: kors, diagonaler och små grenar
+        const a = Math.abs(px - n), b = Math.abs(py - n), hi = Math.max(a, b), lo = Math.min(a, b);
+        return hi <= 1 ? C.white : lo === 0 || (lo === 1 && hi === 4) ? (hi % 3 ? C.white : C.cyan) : a === b && a <= n - 2 ? C.cyan : null;
+    }));
+    BAUBLES = [[C.black, C.red, C.lred, C.white], [C.blue, C.lblue, C.cyan, C.white], [C.brown, C.orange, C.yellow, C.white]].map(rmp => sprite(11, 13, (px, py) => { // julgranskula med guldhatt och sicksackband
+        const x = px - 5, y = py - 7;
+        if (y <= -5) return Math.abs(x) <= 1 ? (y === -7 ? C.lgrey : C.yellow) : null;
+        if (x * x + y * y > 28) return null;
+        return y === (px & 1) ? C.white : ramp(rmp, light(x / 5.3, y / 5.3) * 0.88, px, py);
+    }));
+    GIFT = fromRows(['..ww.ww..', '...www...', 'ggggwgggg', 'GGGGwGGGG', 'ggggwgggg', 'wwwwwwwww', 'ggggwgggg', 'ggggwgggg', 'GGGGwGGGG'], { g: C.lgreen, G: C.green, w: C.white });
+    const CANE = ['..rrwwr..', '.rww.rrw.', '.ww...ww.', '......rr.', '......ww.', '......rr.', '......ww.', '......rr.', '......ww.'];
+    CANES = [0, 1, 2, 3].map(k => sprite(9, 9, (x, y) => { for (let i = 0; i < k; i++) [x, y] = [y, 8 - x]; return { r: C.lred, w: C.white }[CANE[y][x]] || null; })); // polkagriskäpp i fyra vridningar
+    MOON = sprite(45, 45, (px, py) => { // stor blek måne långt bort: platt och mörk så att den inte ser ut som ett hinder
+        const x = px - 22, y = py - 22, d = Math.hypot(x, y);
+        if (d > 22) return null;
+        const sea = Math.hypot(x + 6, y + 5) < 6 || Math.hypot(x - 8, y - 4) < 5 || Math.hypot(x + 3, y - 11) < 4;
+        return dith(px, py) < (sea ? -0.3 : 0) ? C.grey : C.dgrey;
+    });
+    SLEIGH = fromRows([ // tomtens ekipage från sidan, bara en siluett i bakgrunden
+        '.....xx.................x.x.........x.x.........x.x.',
+        '....xxx.................xxx.........xxx.........xxx.',
+        '....xxx..................x...........x...........x..',
+        'x...xxxx................xxxx........xxxx........xxxx',
+        'xx.xxxxxx....x..........xx..........xx..........xx..',
+        'xxxxxxxxxx..xx....xxxxxxxx....xxxxxxxx....xxxxxxxx..',
+        'xxxxxxxxxxxxx.x.x.xxxxxxx.x.x.xxxxxxx.x.x.xxxxxxx...',
+        '.xxxxxxxxxxx......x.....x.....x.....x.....x.....x...',
+        '..x......x.......x......x....x......x....x......x...',
+        'xxxxxxxxxxxxx....x.......x...x.......x...x.......x..',
+    ], { x: C.black });
 }
 
 function drawCapsule(g, o, tick) { // vapenkapsel i värld 4: färgad kapsel med bokstav, blinkande kant
@@ -473,6 +565,13 @@ function drawCrystal(g, o, tick) { // laser-power-up: glittrande cyan kristall
     }
 }
 
+function drawGift(g, o, tick) { // julklapp med okänd power-up: grönt paket med roterande glitter (tomtens farliga paket är röda)
+    const x = Math.round(o.x), y = Math.round(o.y);
+    g.drawImage(GIFT, x - 4, y - 5);
+    g.fillStyle = tick % 8 < 4 ? C.white : C.yellow;
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + tick * 0.08; g.fillRect(x + Math.round(Math.cos(a) * 8), y + Math.round(Math.sin(a) * 8), 1, 1); }
+}
+
 function drawObstacle(g, o, tick) {
     const x = Math.round(o.x), y = Math.round(o.y);
     if (o.kind === 'ufo') {
@@ -484,6 +583,7 @@ function drawObstacle(g, o, tick) {
         if (o.flash > 0) disc(g, x, y, 5, C.white);
     } else if (o.kind === 'alien') {
         g.drawImage(ALIENS[o.tough ? 1 : 0][(tick >> 3) % 2], x - 5, y - 3);
+        if (o.hat) g.drawImage(HAT, x - 4, y - 7);
         if (o.flash > 0) disc(g, x, y, 4, C.white);
     } else if (o.kind === 'meteor') { // brinnande meteor med eldsvans bakåt längs farten
         const vy = o.vy + o.speed, d = Math.hypot(o.vx, vy) || 1, ux = -o.vx / d, uy = -vy / d;
@@ -506,8 +606,13 @@ function drawObstacle(g, o, tick) {
         const spr = o.kind === 'jelly' ? JELLY[+glowing(o)] : o.kind === 'mimic' ? MIMIC[(tick >> 3) % 2] : BIO[o.kind];
         g.drawImage(spr, x - (spr.width >> 1), y - (spr.height >> 1));
         if (o.flash > 0) disc(g, x, y, o.r, C.white);
+    } else if (XMAS_PARTS[o.kind]) { // snöflinga, ren, julgranskula
+        const spr = o.kind === 'deer' ? DEER[(tick >> 3) % 2] : o.kind === 'flake' ? FLAKES[+!!o.tiny] : BAUBLES[o.color];
+        g.drawImage(spr, x - (spr.width >> 1), y - (spr.height >> 1));
+        if (o.rudolf) disc(g, x, y + 1, 1, tick % 16 < 10 ? C.red : C.lred); // Rudolfs nos
+        if (o.flash > 0) disc(g, x, y, o.r - 1, C.white);
     } else if (o.kind === 'sun') {
-        if (o.weapon) drawCapsule(g, o, tick); else if (o.star) drawStar(g, o, tick); else if (o.laser) drawCrystal(g, o, tick); else drawSun(g, o, tick);
+        if (o.gift) drawGift(g, o, tick); else if (o.weapon) drawCapsule(g, o, tick); else if (o.star) drawStar(g, o, tick); else if (o.laser) drawCrystal(g, o, tick); else drawSun(g, o, tick);
     } else if (o.kind === 'planet') {
         o.spr ??= planetSprite(o);
         g.drawImage(o.spr, x - o.off[0], y - o.off[1]);
@@ -572,7 +677,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         }
         return [[C.blue, C.dgrey], [C.blue, C.green], [C.purple, C.green]].map(([pv, gv]) => sprite(W, NEB_H, (x, y) => [null, pv, gv, C.purple, C.blue][cell[y * W + x]]));
     };
-    let NEB3 = null, NEB4 = null, nebY = 0; // NEB3 och NEB4 ritas först när värld 3 och 4 visas
+    let NEB3 = null, NEB4 = null, AURORA = null, nebY = 0; // NEB3, NEB4 och AURORA ritas först när värld 3, 4 och 5 visas
     const CYCLE = [C.red, C.lred, C.orange, C.yellow, C.white, C.yellow, C.orange, C.lred]; // rasterfärger för GAME OVER
 
     let dir = 0, vdir = 0, keys = { l: false, r: false, u: false, d: false }, mode = 'title'; // 'title' = startsidan, 'play' = spelet
@@ -584,11 +689,18 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
     best = initialBest || 0; // listan sparas av HighscoreService (C#)
 
     const START_LEVEL = Math.max(1, parseInt(new URLSearchParams(location.search).get('level')) || 1); // test: ?level=2 börjar på bana 2
-    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, wpn: null, wpnT: 0, storm: false, bombs: 3, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null, mimics: 0, mimicNext: 10, beat: 0, leech: null, startAt: performance.now() }; sfx.start(); }
+    function reset() { s = { x: W / 2, y: H - 24, obs: [], dist: 0, speed: 50, next: 0.5, dead: false, deadAt: 0, shots: [], debris: [], bonus: 0, cool: 0, sunNext: 6 + Math.random() * 6, big: 0, ufoNext: 20 + Math.random() * 15, inv: 0, redNext: 15 + Math.random() * 10, spread: 0, laserNext: 12 + Math.random() * 6, starNext: 7 + Math.random() * 6, twin: 0, laser: 0, beam: 0, wpn: null, wpnT: 0, storm: false, bombs: 3, flashT: 0, metNext: 3, level: START_LEVEL, lvStart: 0, msg: 'LEVEL ' + START_LEVEL, msgT: 2.5, boss: null, ebul: [], outro: null, mimics: 0, mimicNext: 10, beat: 0, note: 0, wind: 0, windT: 0, fly: 0, leech: null, startAt: performance.now() }; sfx.start(); }
     const score = () => Math.floor(s.dist) + s.bonus;
     function destroy(o) { // spräng ett hinder i bitar (gemensamt för skott och laser)
         o.hit = true;
-        if (o.kind !== 'spore' && o.kind !== 'sting') s.bonus += 10; // sporer och sticksspår ger inga poäng
+        if (o.kind !== 'spore' && o.kind !== 'sting' && !o.tiny) s.bonus += 10; // sporer, sticksspår och små snöflingor ger inga poäng
+        if (XMAS_PARTS[o.kind]) {
+            breakApart(o, s.debris, XMAS_PARTS[o.kind]);
+            if (o.tiny) return; // tyst, annars blir en smart bomb en ljudvägg
+            sfx.chime(); noise(0.15, 0.1);
+            if (o.kind === 'flake') for (const vx of [-28, 0, 28]) s.obs.push(tinyFlake(o.x, o.y, vx)); // stor flinga spricker i tre små
+            return;
+        }
         if (BIO_PARTS[o.kind]) {
             breakApart(o, s.debris, BIO_PARTS[o.kind]);
             if (o.kind !== 'spore' && o.kind !== 'sting') sfx.squelch(); // annars blir en smart bomb en ljudvägg
@@ -619,10 +731,10 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         o.sc = Math.min(1, d / 40); o.rot += dt * (2 + (1 - o.sc) * 10);
         if (d < 1 || o.t > 9) { // nästa bana
             s.outro = null; s.obs = []; s.x = W / 2; s.y = H - 24;
-            s.level++; s.lvStart = s.dist; s.ended = false; s.storm = false; s.bombs = 3; /* ny bana fyller på smarta bomber, högst 3 */ s.metNext = 3; s.mimics = 0; s.mimicNext = 10; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start();
+            s.level++; s.lvStart = s.dist; s.ended = false; s.storm = false; s.fly = 0; s.note = 0; s.windT = 0; s.bombs = 3; /* ny bana fyller på smarta bomber, högst 3 */ s.metNext = 3; s.mimics = 0; s.mimicNext = 10; s.msg = 'LEVEL ' + s.level; s.msgT = 2.5; sfx.start();
         }
     }
-    const world = () => (s.level - 1) % 4 + 1; // 1: nebulosa och planeter, 2: svart rymd med aliens, 3: biomekaniska nebulosan, 4: asteroidstormen
+    const world = () => (s.level - 1) % 5 + 1; // 1: nebulosa och planeter, 2: svart rymd med aliens, 3: biomekaniska nebulosan, 4: asteroidstormen, 5: julvärlden
     const unleech = () => { destroy({ kind: 'leech', x: s.x, y: s.y - 2, vx: 0 }); s.leech = null; }; // iglen dör: skakad loss, tagen av tvillingen eller en smart bomb
     function bomb() { // smart bomb: spränger allt på skärmen (bossen tar 10 i skada), 3 per spel
         if (s.dead || s.outro || s.bombs <= 0) return;
@@ -633,12 +745,38 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         if (s.boss) hitBoss(10);
         noise(1.2, 0.4); tone('sawtooth', 200, 30, 1, 0.12); tone('square', 1200, 100, 0.5, 0.08);
     }
+    function bossPhase(bo, sound) { // fas 1–3 efter hälsa (Magma Titan och tomten); meddelande, blixt och ljud vid fasbyte
+        const ph = bo.hp > bo.max * 2 / 3 ? 1 : bo.hp > bo.max / 3 ? 2 : 3;
+        if (ph > bo.phase) { bo.phase = ph; s.flashT = 0.15; s.msg = ph === 3 ? 'CRITICAL!' : 'PHASE 2'; s.msgT = 1.5; sound(); }
+        return ph;
+    }
+    function santaClaus(bo, dt) { // tomten: klappregn → polkagrisbumeranger → renrusning → (från fas 2) slädattack
+        const R = Math.random, ph = bossPhase(bo, sfx.hoho), pause = [2.4, 1.9, 1.4][ph - 1];
+        if (bo.dash) { // 1: skakar med siktlinje, 2: dyker rakt ner, 3: åker upp igen
+            if (bo.dash === 1) { if ((bo.dashT -= dt) <= 0) { bo.dash = 2; noise(0.7, 0.3); tone('sawtooth', 500, 60, 0.7, 0.12); } }
+            else if (bo.dash === 2) { bo.y += 190 * dt; if (bo.y >= H - 20) { bo.dash = 3; buzz(60); } }
+            else { bo.y -= 80 * dt; if (bo.y <= SANTA_Y) { bo.y = SANTA_Y; bo.dash = 0; bo.cool = pause; } }
+            return;
+        }
+        if (bo.cool > 0 || bo.y < 30) return;
+        const atk = bo.atk++ % (ph === 1 ? 3 : 4); bo.cool = pause;
+        if (atk === 0) { // klappregn: solfjäder av röda paket som spricker i fyra gnistor
+            const n = [3, 4, 5][ph - 1];
+            for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i / (n - 1) - 0.5) * 1.7; s.ebul.push({ x: bo.x + Math.cos(a) * 12, y: bo.y + 14, vx: Math.cos(a) * 48, vy: Math.sin(a) * 48, gift: true, t: 1.5 }); }
+            sfx.hoho();
+        } else if (atk === 1) { // polkagrisbumeranger från kanonerna: bromsas upp, vänder vid skärmens nederkant och kommer tillbaka
+            for (const side of [-1, 1]) for (const k of ph === 3 ? [1, 2] : [1]) s.ebul.push({ x: bo.x + side * 17, y: bo.y + 12, vx: side * 35 * k, vy: 120, ax: -side * 20 * k, ay: -50, cane: true });
+            tone('triangle', 400, 1400, 0.25, 0.1); tone('triangle', 1400, 400, 0.25, 0.1, 0.25);
+        } else if (atk === 2) { // renrusning i skilda filer utgående från skeppet, alltid en rakt mot det, efter en blinkande varning
+            const lanes = Array.from({ length: 17 }, (_, i) => s.x + (i - 8) * 18).filter(x => x !== s.x && x >= 8 && x <= W - 8);
+            bo.rain = Array.from({ length: [3, 4, 5][ph - 1] }, (_, i) => deer(i ? lanes.splice(Math.floor(R() * lanes.length), 1)[0] : s.x, -6, { hp: 1, vy: [55, 70, 85][ph - 1] }));
+            bo.rainT = 0.9; [0, 1, 2, 3].forEach(i => tone('square', 2093, 2093, 0.05, 0.05, i * 0.12));
+        } else { bo.dash = 1; bo.dashT = 0.9; tone('sawtooth', 100, 900, 0.9, 0.09); }
+    }
     function magmaTitan(bo, dt) { // Magma Titan: lavaskur → meteorregn → kärnöverladdning i tur och ordning; fas 2 och 3 snabbare och tätare
-        const R = Math.random, ph = bo.hp > bo.max * 2 / 3 ? 1 : bo.hp > bo.max / 3 ? 2 : 3;
-        if (ph > bo.phase) { bo.phase = ph; s.flashT = 0.15; s.msg = ph === 3 ? 'CRITICAL!' : 'PHASE 2'; s.msgT = 1.5; sfx.magma(); }
+        const R = Math.random, ph = bossPhase(bo, sfx.magma);
         if (R() < dt * (ph === 3 ? 30 : 10)) s.debris.push({ x: bo.x + (R() - 0.5) * 30, y: bo.y + (R() - 0.5) * 30, vx: (R() - 0.5) * 30, vy: -25 - R() * 25, w: 1, h: 1, // lavagnistor
             color: R() < 0.5 ? C.orange : C.yellow, spin: 0, rot: 0, life: 0.6 });
-        if (bo.rain && (bo.rainT -= dt) <= 0) { s.obs.push(...bo.rain); bo.rain = null; } // meteorerna kommer efter varningen
         const lava = (a, v) => s.ebul.push({ x: bo.x + Math.cos(a) * 10, y: bo.y + Math.sin(a) * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v, lava: true });
         if (bo.charge > 0) {
             if ((bo.charge -= dt) > 0) return;
@@ -675,17 +813,17 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
     function hitBoss(dmg) {
         const b = s.boss; b.hp -= dmg; b.flash = 0.08;
         if (b.hp > 0) { tone('square', 220, 110, 0.06, 0.08); return; }
-        for (let k = 0; k < (b.magma ? 3 : 2); k++) breakApart(b, s.debris, b.magma ? MAGMA_PARTS : BOSS_PARTS);
+        for (let k = 0; k < (b.magma || b.santa ? 3 : 2); k++) breakApart(b, s.debris, b.santa ? SANTA_PARTS : b.magma ? MAGMA_PARTS : BOSS_PARTS);
         if (b.magma) { s.flashT = 0.3; sfx.magma(); } // Magma Titan brister i en stor lavaexplosion
         sfx.ufoDown(); noise(1, 0.3);
-        buzz([60, 30, 60, 30, 200]); s.bonus += b.magma ? 500 : 100; s.boss = null; s.ebul = []; s.shots = []; s.beam = 0; s.twin = 0; s.leech = null;
-        s.msg = 'LEVEL ' + s.level + ' CLEAR'; s.msgT = 2.5; s.outro = { t: 0, rot: 0, sc: 1 }; // farten stannar och skeppet sugs in i ett svart hål
+        buzz([60, 30, 60, 30, 200]); s.bonus += b.magma || b.santa ? 500 : 100; s.boss = null; s.ebul = []; s.shots = []; s.beam = 0; s.twin = 0; s.leech = null;
+        s.msg = b.santa ? 'MERRY CHRISTMAS!' : 'LEVEL ' + s.level + ' CLEAR'; s.msgT = 2.5; s.outro = { t: 0, rot: 0, sc: 1 }; // farten stannar och skeppet sugs in i ett svart hål
     }
     const xs = () => s.twin > 0 ? [s.x, s.x + TWIN_DX] : [s.x]; // tvillingskeppet flyger till höger om originalet
-    const bossW = b => b.ufo ? 14 : b.magma ? MAGMA_R - 2 : BOSS_HW - 1, bossH = b => b.ufo ? 8 : b.magma ? MAGMA_R - 2 : BOSS_HH; // var skott träffar bossen
+    const bossW = b => b.ufo ? 14 : b.santa ? SANTA_HW - 2 : b.magma ? MAGMA_R - 2 : BOSS_HW - 1, bossH = b => b.ufo ? 8 : b.santa ? SANTA_HH - 1 : b.magma ? MAGMA_R - 2 : BOSS_HH; // var skott träffar bossen
     const fire = () => {
         if (s.dead || s.outro || s.cool > 0) return;
-        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); if (s.boss && s.boss.y > 0 && xs().some(sx => Math.abs(s.boss.x - sx) < bossW(s.boss))) hitBoss(4); return; } // laser ersätter vanliga skott
+        if (s.laser > 0) { s.beam = 0.15; s.cool = 0.25; sfx.laser(); if (s.boss && s.boss.y > 0 && s.boss.y < s.y && xs().some(sx => Math.abs(s.boss.x - sx) < bossW(s.boss))) hitBoss(4); return; } // laser ersätter vanliga skott
         if (s.wpnT > 0) { // värld 4:s vapen ersätter vanliga skott; tvillingen skjuter samma
             for (const sx of xs()) {
                 if (s.wpn === 'double') for (const dx of [-2, 2]) s.shots.push({ x: sx + dx, y: s.y - 8, vx: 0, dmg: 1 });
@@ -697,7 +835,8 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             return;
         }
         for (const sx of xs()) for (const vx of s.spread > 0 ? [-60, 0, 60] : [0]) s.shots.push({ x: sx, y: s.y - 8, vx, big: s.big > 0 }); // röd sol: framåt + snett åt sidorna
-        s.cool = world() === 3 ? 0.11 : 0.2; // värld 3: nästan dubbel eldhastighet (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
+        s.cool = world() === 3 ? 0.11 : 0.2; // värld 3: nästan dubbel eldhastighet
+        (s.big > 0 ? sfx.bigShoot : sfx.shoot)();
     };
     reset();
     const unlock = () => audio(); // startmelodin spelas av reset() när spelet börjar
@@ -759,9 +898,9 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             s.obs.push({ kind: 'ufo', x: left ? -10 : W + 10, y: 35, r: 6, vx: left ? 45 : -45, phase: 0, turns: 0 });
             sfx.ufo();
         }
-        const w4 = world() === 4; // asteroidstormen: vapenkapslar i stället för gul sol, röd sol och kristall
+        const w4 = world() === 4, gift = world() === 5; // asteroidstormen: vapenkapslar i stället för gul sol, röd sol och kristall; julvärlden: samma power-ups men inslagna
         s.sunNext -= dt; s.wpnT -= dt;
-        if (s.sunNext <= 0) { s.sunNext = 8 + Math.random() * 7; s.obs.push({ kind: 'sun', x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6, ...(w4 && { weapon: 'double' }) }); }
+        if (s.sunNext <= 0) { s.sunNext = 8 + Math.random() * 7; s.obs.push({ kind: 'sun', x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6, gift, ...(w4 && { weapon: 'double' }) }); }
         s.flashT -= dt;
         if (world() === 3 && !s.ended && s.mimics < 2 && (s.mimicNext -= dt) <= 0) { // Mimic: falsk gul sol som inte svävar i sinusbana, högst två per bana
             s.mimics++; s.mimicNext = 12 + Math.random() * 8;
@@ -773,11 +912,11 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             noise(0.4, 0.08);
         }
         s.redNext -= dt; s.spread -= dt;
-        if (s.redNext <= 0) { s.redNext = 15 + Math.random() * 10; s.obs.push({ kind: 'sun', ...(w4 ? { weapon: 'spread' } : { red: true }), x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        if (s.redNext <= 0) { s.redNext = 15 + Math.random() * 10; s.obs.push({ kind: 'sun', gift, ...(w4 ? { weapon: 'spread' } : { red: true }), x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         s.starNext -= dt;
         if (s.starNext <= 0) { s.starNext = 12 + Math.random() * 8; s.obs.push({ kind: 'sun', star: true, x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); sfx.starAppear(); }
         s.laserNext -= dt;
-        if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', ...(w4 ? { weapon: 'heavy' } : { laser: true }), x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
+        if (s.laserNext <= 0) { s.laserNext = 15 + Math.random() * 8; s.obs.push({ kind: 'sun', gift, ...(w4 ? { weapon: 'heavy' } : { laser: true }), x: W / 2, y: -6, r: 3, vx: 0, phase: Math.random() * 6 }); }
         for (const b of s.shots) {
             b.y -= (b.heavy ? 120 : 160) * dt; b.x += b.vx * dt;
             if (s.boss && Math.abs(b.x - s.boss.x) < bossW(s.boss) && Math.abs(b.y - s.boss.y) < bossH(s.boss)) { b.y = -99; hitBoss(b.big ? 2 : b.dmg || 1); if (!s.boss) break; continue; }
@@ -803,17 +942,30 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         s.obs = s.obs.filter(o => !o.hit);
         const ld = s.dist - s.lvStart, ending = ld >= LEVEL_LEN; // sträcka på denna bana
         if (ending && !s.ended) { // värld 3 lånar insektsbossen tills Void Queen byggs (steg 3 i backloggen)
-            const ufo = world() === 2, magma = world() === 4, hp = magma ? MAGMA_HP : BOSS_HP;
-            s.ended = true; s.boss = { x: W / 2, y: ufo ? -12 : magma ? -MAGMA_R - 2 : -BOSS_HH - 1, vx: magma ? 18 : 30, hp, max: hp, cool: 2, flash: 0, ufo, magma, lz: 0, lzT: 0, atk: 0, phase: 1, charge: 0, rain: null };
-            s.msg = magma ? 'MAGMA TITAN' : 'BOSS'; s.msgT = 2.5; (magma ? sfx.magma : ufo ? sfx.ufoBoss : sfx.bossFanfare)();
+            const ufo = world() === 2, magma = world() === 4, santa = world() === 5, hp = magma ? MAGMA_HP : santa ? SANTA_HP : BOSS_HP;
+            s.ended = true; s.boss = { x: W / 2, y: ufo ? -12 : magma ? -MAGMA_R - 2 : santa ? -SANTA_HH - 3 : -BOSS_HH - 1, vx: magma ? 18 : santa ? 24 : 30, hp, max: hp, cool: 2, flash: 0, ufo, magma, santa, dash: 0, dashT: 0, lz: 0, lzT: 0, atk: 0, phase: 1, charge: 0, rain: null };
+            s.msg = magma ? 'MAGMA TITAN' : santa ? 'SANTA CLAUS' : 'BOSS'; s.msgT = 2.5; s.note = 0; (santa ? sfx.hoho : magma ? sfx.magma : ufo ? sfx.ufoBoss : sfx.bossFanfare)();
         }
-        if (world() === 4 && !s.storm && !ending && ld >= LEVEL_LEN / 2) { s.storm = true; s.msg = 'METEOR STORM'; s.msgT = 2.5; sfx.storm(); } // andra halvan: tätare och vildare
+        if ((w4 || gift) && !s.storm && !ending && ld >= LEVEL_LEN / 2) { s.storm = true; s.msg = w4 ? 'METEOR STORM' : 'BLIZZARD!'; s.msgT = 2.5; sfx.storm(); } // andra halvan: tätare och vildare
+        s.wind = 0;
+        if (gift) {
+            if (!s.fly && !ending && ld >= LEVEL_LEN / 4) { s.fly = dt; s.msg = 'HO HO HO!'; s.msgT = 2; sfx.hoho(); } // tomtens släde drar förbi i bakgrunden: ofarlig, förebådar bossen
+            else if (s.fly) s.fly += dt;
+            if (s.storm && !ending) { s.windT += dt; s.wind = 28 * Math.sin(s.windT * 1.1); } // snöstormens byar: alltid svagare än styrningen (70)
+            for (const st of stars) st.x = (st.x + s.wind * st.s * dt + W) % W;
+            if ((s.beat -= dt) <= 0) { // Jingle Bells: snabbare under banan, i moll när tomten kommit
+                const n = JINGLE[s.note++ % JINGLE.length]; s.beat = n[1] * (s.ended ? 0.13 : 0.17 - 0.05 * Math.min(1, ld / LEVEL_LEN));
+                sfx.jingle(n[0], s.beat, s.ended);
+            }
+        }
         if (world() === 3 && (s.beat -= dt) <= 0) { s.beat = 1.3 - 0.7 * Math.min(1, ld / LEVEL_LEN); sfx.heart(s.ended ? 0.22 : 0.12); } // hjärtslaget blir snabbare under banan och starkare vid bossen
         const bo = s.boss;
         if (bo) { // glider ner, patrullerar i sidled och skjuter riktade skott mot skeppet
-            const edge = bo.ufo ? 14 : bo.magma ? MAGMA_R + 1 : BOSS_HW + 1; // vänder innan vingspetsarna lämnar skärmen
-            if (bo.y < (bo.magma ? 44 : 40)) bo.y += (bo.magma ? 12 : 20) * dt; // Magma Titan är större och stannar lite lägre, under hälsostapeln else if (!bo.lz && !(bo.charge > 0)) { bo.x += bo.vx * dt; if ((bo.x < edge && bo.vx < 0) || (bo.x > W - edge && bo.vx > 0)) bo.vx = -bo.vx; }
+            const edge = bo.ufo ? 14 : bo.santa ? SANTA_HW + 1 : bo.magma ? MAGMA_R + 1 : BOSS_HW + 1; // vänder innan vingspetsarna lämnar skärmen
+            if (bo.y < (bo.magma ? 44 : bo.santa ? SANTA_Y : 40)) bo.y += (bo.magma ? 12 : 20) * dt; // Magma Titan och tomten är större och stannar lite lägre, under hälsostapeln
+            else if (!bo.lz && !(bo.charge > 0) && !bo.dash) { bo.x += bo.vx * dt; if ((bo.x < edge && bo.vx < 0) || (bo.x > W - edge && bo.vx > 0)) bo.vx = -bo.vx; }
             bo.flash -= dt; bo.cool -= dt;
+            if (bo.rain && (bo.rainT -= dt) <= 0) { s.obs.push(...bo.rain); bo.rain = null; } // meteorerna eller renarna kommer efter varningen
             if (bo.ufo) { // UFO-bossen: laddar (siktlinje), skjuter sedan en laserstråle rakt ner; står still under tiden
                 if (!bo.lz && bo.cool <= 0 && bo.y >= 30) { bo.lz = 1; bo.lzT = 0.8; tone('sawtooth', 200, 1400, 0.8, 0.06); }
                 else if (bo.lz && (bo.lzT -= dt) <= 0) {
@@ -822,16 +974,22 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
                 }
                 if (bo.lz === 2 && s.inv <= 0 && Math.abs(s.x - bo.x) < 6 && s.y > bo.y) { die(); return; }
             } else if (bo.magma) magmaTitan(bo, dt);
+            else if (bo.santa) santaClaus(bo, dt);
             else if (bo.cool <= 0 && bo.y >= 30) {
                 bo.cool = 1.1 + Math.random() * 0.5;
                 for (const cx of [bo.x - BOSS_GUN, bo.x + BOSS_GUN]) { const dx = s.x - cx, dy = s.y - (bo.y + 1), d = Math.hypot(dx, dy) || 1; s.ebul.push({ x: cx, y: bo.y + 1, vx: dx / d * 70, vy: dy / d * 70 }); } // från kanonkapslarnas mynningar
                 tone('sawtooth', 600, 200, 0.12, 0.06);
             }
             if (s.inv <= 0 && (bo.magma ? Math.hypot(bo.x - s.x, bo.y - s.y) < MAGMA_R + 2
-                : Math.abs(bo.x - s.x) < (bo.ufo ? 13 : BOSS_HW + 1) && Math.abs(bo.y - s.y) < (bo.ufo ? 14 : BOSS_HH + 4))) { die(); return; }
+                : Math.abs(bo.x - s.x) < (bo.ufo ? 13 : bo.santa ? SANTA_HW : BOSS_HW + 1) && Math.abs(bo.y - s.y) < (bo.ufo ? 14 : bo.santa ? SANTA_HH + 3 : BOSS_HH + 4))) { die(); return; }
         }
+        for (const e of s.ebul) if (e.cane) { e.vx += e.ax * dt; e.vy += e.ay * dt; } // bumerang
+            else if (e.gift && (e.t -= dt) <= 0) { // paketet spricker i fyra gnistor
+                e.gift = false; e.lava = true; for (const [vx, vy] of [[-38, -22], [38, -22], [-38, 38]]) s.ebul.push({ x: e.x, y: e.y, vx, vy, lava: true });
+                e.vx = e.vy = 38; tone('square', 900, 300, 0.08, 0.06);
+            }
         for (const e of s.ebul) { e.x += e.vx * dt; e.y += e.vy * dt; if (s.inv <= 0 && Math.hypot(e.x - s.x, e.y - (s.y - 2)) < 4) { die(); return; } }
-        s.ebul = s.ebul.filter(e => e.y < H + 4 && e.y > -4 && e.x > -4 && e.x < W + 4);
+        s.ebul = s.ebul.filter(e => e.y < H + 4 && e.y > -4 && e.x > (e.cane ? -70 : -4) && e.x < W + (e.cane ? 70 : 4)); // käpparna får svänga ut en bit utanför kanten
         s.msgT -= dt;
         s.speed = ending ? s.speed + (END_SPEED - s.speed) * Math.min(1, dt * 1.5) // bromsar mjukt in på slutsträckan
             : Math.min(MAX_SPEED, 50 + ld / 40); // farten ökar med sträckan, upp till en gräns
@@ -842,10 +1000,10 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             if (dir && dir !== s.leech.dir) { s.leech.dir = dir; s.leech.n++; }
             if (s.leech.n >= 4 || s.twin > 0) unleech();
         }
-        s.x = Math.max(5, Math.min(W - 5 - (s.twin > 0 ? TWIN_DX : 0), s.x + dir * (s.leech ? 25 : 70) * dt));
+        s.x = Math.max(5, Math.min(W - 5 - (s.twin > 0 ? TWIN_DX : 0), s.x + (dir * (s.leech ? 25 : 70) + s.wind) * dt));
         s.y = Math.max(16, Math.min(H - 8, s.y + vdir * 55 * dt)); // gräns så skeppet aldrig lämnar bild
         s.next -= dt;
-        if (s.next <= 0) { s.obs.push(...[spawn(ending, world(), ld / LEVEL_LEN)].flat()); s.next = (28 + Math.random() * 30) / s.speed * (s.storm && !ending ? 0.7 : 1); } // meteorstormen: tätare
+        if (s.next <= 0) { s.obs.push(...[spawn(ending, world(), ld / LEVEL_LEN)].flat()); s.next = (28 + Math.random() * 30) / s.speed * (s.storm && !ending ? (gift ? 0.8 : 0.7) : 1); } // meteorstormen och snöstormen: tätare
         for (const o of s.obs) {
             if (o.kind === 'ufo') { // sicksackar i sidled, vänder vid kanten en gång, sedan flyger det iväg
                 o.phase += dt * 4; o.x += o.vx * dt; o.y = 35 + Math.sin(o.phase) * 10;
@@ -863,6 +1021,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             if (o.kind === 'sun') { // svävar i en sinusbana; plockas upp i stället för att krascha
                 o.phase += dt * 2; o.x = W / 2 + Math.sin(o.phase) * (W / 2 - 12);
                 if (Math.hypot(o.x - s.x, o.y - (s.y - 2)) < o.r + 6) { o.hit = true;
+                    if (o.gift) { s.msg = o.laser ? 'LASER!' : o.red ? 'SPREAD SHOT!' : 'BIG SHOT!'; s.msgT = 1.2; } // vad som låg i klappen
                     if (o.weapon) { s.wpn = o.weapon; s.wpnT = 10; ({ double: sfx.powerup, spread: sfx.redPowerup, heavy: sfx.laserPowerup })[o.weapon](); } // nytt vapen ersätter det förra
                     else if (o.star) { s.twin = 10; sfx.twin(); }
                     else if (o.laser) { s.laser = 5; sfx.laserPowerup(); } // laser håller bara 5 sek
@@ -870,7 +1029,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
                 continue;
             }
             if (o.kind === 'satellite' && (o.x < 8 || o.x > W - 8)) o.vx = -o.vx;
-            if (o.ramp === 2 &&((o.x < 6 && o.vx < 0) || (o.x > W - 6 && o.vx > 0))) o.vx = -o.vx; // brinnande stenar studsar mot kanterna
+            if ((o.ramp >= 2 || o.kind === 'bauble') && ((o.x < 6 && o.vx < 0) || (o.x > W - 6 && o.vx > 0))) o.vx = -o.vx; // brinnande stenar, ismeteoriter och julgranskulor studsar mot kanterna
             const rr = o.r + (o.kind === 'satellite' ? 4 : 0) + 2; // hitbox: lite förlåtande
             // odödlig (s.inv > 0): flyger rakt igenom hindren
             if (o.kind === 'spore') { o.d += Math.hypot(o.vx, o.vy) * dt; if (o.d >= SPORE_RANGE) { o.hit = true; continue; } } // sporen tynar ut och försvinner
@@ -897,6 +1056,22 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             });
             return;
         }
+        if (mode === 'play' && world() === 5) { // julvärlden: måne, böljande norrsken, slädens siluett och snö i stället för stjärnor
+            AURORA ??= auroraSprite();
+            g.drawImage(MOON, 98, 38);
+            for (let x = 0; x < W; x += 4) g.drawImage(AURORA, x, 0, 4, 100, x, 10 + Math.round(Math.sin(tick * 0.015 + x * 0.06) * 4), 4, 100);
+            if (s.fly) {
+                const x = Math.round(s.fly * 40) - 55, y = 54 + Math.round(Math.sin(s.fly * 1.5) * 4);
+                g.drawImage(SLEIGH, x, y);
+                for (let i = 1; i < 14; i++) if ((i + (tick >> 2)) % 3) { g.fillStyle = i % 2 ? C.yellow : C.lgrey; g.fillRect(x - i * 3, y + 5 + Math.round(Math.sin(i * 1.7) * 3), 1, 1); } // stjärnstoft efter släden
+            }
+            const gust = 1 + Math.floor(Math.abs(s.wind) / 6); // snön blir streck i byarna
+            stars.forEach((st, i) => {
+                g.fillStyle = [C.dgrey, C.lgrey, C.white][st.s - 1];
+                g.fillRect(Math.round(st.x + Math.sin(tick * 0.03 + i) * st.s), Math.round(st.y), st.s > 1 ? gust : 1, 1);
+            });
+            return;
+        }
         const oy = Math.floor(nebY % NEB_H);
         const neb = mode !== 'play' ? NEB : world() === 3 ? (NEB3 ??= nebula3())[[0, 1, 2, 1][(tick / 40 | 0) % 4]]
             : world() === 4 ? (NEB4 ??= sprite(W, NEB_H, (x, y) => (t => t > 1.15 ? C.red : t > 0.9 ? C.brown : null)(fog(x, y)))) : NEB; // värld 4: svagt glödande stoft i brunt och rött
@@ -917,6 +1092,7 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
         g.fillStyle = C.black; g.fillRect(0, 0, W, 10);
         g.fillStyle = C.blue; g.fillRect(0, 10, W, 1);
         for (let x = 0; x < W; x += 2) g.fillRect(x, 11, 1, 1);
+        if (world() === 5) for (let i = 0; i < 20; i++) { g.fillStyle = [C.red, C.yellow, C.lgreen, C.cyan][(i + (tick >> 4)) % 4]; g.fillRect(3 + i * 8, 11, 2, 2); } // julgransslinga
         text(g, String(score()).padStart(6, '0'), 3, 3, C.white, { shadow: C.blue });
         text(g, String(Math.max(best, score())).padStart(6, '0'), W - 3, 3, C.cyan, { align: 'right', shadow: C.blue });
         text(g, 'HI', W - 3 - 23 - 4, 3, C.lblue, { align: 'right', shadow: C.blue });
@@ -978,7 +1154,8 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
                 g.fillStyle = C.white; g.fillRect(x - 1, top, 3, H - top);
             }
         }
-        if (bo?.rain && tick % 6 < 3) for (const o of bo.rain) { // varning där meteorregnet kommer in
+        if (bo?.dash === 1 && tick % 6 < 4) { g.fillStyle = C.red; for (let y = Math.round(bo.y) + 18; y < H; y += 5) for (const dx of [-SANTA_HW + 1, SANTA_HW - 1]) g.fillRect(Math.round(bo.x) + dx, y, 1, 3); } // slädattackens fil
+        if (bo?.rain && tick % 6 < 3) for (const o of bo.rain) { // varning där meteorregnet eller renarna kommer in
             g.fillStyle = C.yellow; g.fillRect(Math.max(1, Math.min(W - 4, Math.round(o.x) - 1)), Math.max(13, Math.round(o.y) - 1), 3, 3);
         }
         if (bo && !(bo.flash > 0 && tick % 2)) {
@@ -994,6 +1171,12 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
                     g.fillStyle = i % 2 ? C.yellow : C.white;
                     g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1);
                 }
+            } else if (bo.santa) {
+                const x = Math.round(bo.x) + (bo.dash === 1 ? (tick >> 1) % 2 * 2 - 1 : 0), y = Math.round(bo.y); // skakar innan han dyker
+                for (const ex of [-13, 12]) for (let i = 0; i < 4 + tick % 3 + (bo.dash === 2 ? 6 : 0); i++) { g.fillStyle = i < 3 ? C.yellow : i < 5 ? C.orange : C.red; g.fillRect(x + ex, y - 2 - i, 2, 1); } // raketlågor baktill
+                g.drawImage(SANTA, x - 20, y - 17);
+                [-12, -8, -4, 0, 4, 8, 12].forEach((lx, i) => { g.fillStyle = [C.yellow, C.lred, C.white][(i + (tick >> 3)) % 3]; g.fillRect(x + lx, y + 11, 1, 1); }); // blinkande lampor på släden
+                if (bo.phase === 3) { g.fillStyle = tick % 8 < 4 ? C.red : C.yellow; g.fillRect(x - 4, y - 4, 2, 2); g.fillRect(x + 3, y - 4, 2, 2); } // glödande ögon
             } else if (bo.ufo) {
                 g.drawImage(BOSS_UFO, Math.round(bo.x) - 14, Math.round(bo.y) - 8);
                 const lit = Math.floor(tick / 4) % 6; // roterande lampor längs disken
@@ -1009,7 +1192,12 @@ window.startGame = function (dotnet, initialBest) { // dotnet = Home.razor (high
             }
         }
         for (const e of s.ebul) {
-            if (e.lava) { g.fillStyle = tick % 4 < 2 ? C.orange : C.red; g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 3, 3); g.fillStyle = C.yellow; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } // lavaklump
+            if (e.cane) g.drawImage(CANES[(tick >> 2) % 4], Math.round(e.x) - 4, Math.round(e.y) - 4);
+            else if (e.gift) { // rött paket, blinkar vitt strax innan det spricker
+                const x = Math.round(e.x), y = Math.round(e.y);
+                g.fillStyle = e.t < 0.5 && tick % 6 < 3 ? C.white : C.red; g.fillRect(x - 3, y - 2, 7, 6);
+                g.fillStyle = C.yellow; g.fillRect(x, y - 2, 1, 6); g.fillRect(x - 3, y, 7, 1); g.fillRect(x - 1, y - 3, 1, 1); g.fillRect(x + 1, y - 3, 1, 1);
+            } else if (e.lava) { g.fillStyle = tick % 4 < 2 ? C.orange : C.red; g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 3, 3); g.fillStyle = C.yellow; g.fillRect(Math.round(e.x), Math.round(e.y), 1, 1); } // lavaklump eller gnista
             else { g.fillStyle = tick % 4 < 2 ? C.lred : C.yellow; g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 2, 2); }
         }
         if (s.outro) { g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(s.outro.rot); g.scale(s.outro.sc, s.outro.sc); drawShip(g, 0, 0, tick); g.restore(); }
